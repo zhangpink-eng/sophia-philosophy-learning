@@ -1,0 +1,17 @@
+{
+  "name": "爱智之径 · Sophia — 西方哲学史交互学习系统",
+  "short_name": "爱智之径",
+  "description": "涵盖 7 大历史时代、41 位哲学家、14 个旗舰交互模型、思想谱系图、横向对比器与 10 场思想实验的西方哲学史学习系统。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F8F4EC",
+  "theme_color": "#A63A2B",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+import type { ClassicReading, EraId, ReadingPassage } from '../types/philosophy';
+import { PHILOSOPHERS } from '../data/philosophers';
+import { callChatCompletion, type AiConfig, type ChatMessage } from './aiClient';
+
+export interface AiGenerateReadingInput {
+  query: string;
+  authorHint?: string;
+  pastedText?: string;
+  passageCount: 3 | 4;
+}
+
+export interface OfflineCustomReadingInput {
+  workTitle: string;
+  title?: string;
+  authorName: string;
+  originalLang?: string;
+  rawText: string;
+}
+
+function matchPhilosopher(authorName: string, query: string): { id?: string; eraId?: EraId } {
+  const haystack = `${authorName} ${query}`.toLowerCase();
+  const matched = PHILOSOPHERS.find((p) => {
+    const shortZh = p.name.split('（')[0].trim().toLowerCase();
+    const lastNameZh = shortZh.includes('·') ? shortZh.split('·').pop()!.trim() : shortZh;
+    const foreignParts = p.foreignName.toLowerCase().split(/\s+/).filter((s) => s.length >= 4);
+    return (
+      (shortZh.length >= 2 && haystack.includes(shortZh)) ||
+      (lastNameZh.length >= 2 && haystack.includes(lastNameZh)) ||
+      foreignParts.some((part) => haystack.includes(part))
+    );
+  });
+  return matched ? { id: matched.id, eraId: matched.eraId } : {};
+}
+
+function extractJsonObject(raw: string): Record<string, unknown> {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('模型未返回有效的 JSON 结构，请重试或换一个更具体的书名/主题。');
+  }
+  const slice = cleaned.slice(start, end + 1);
+  return JSON.parse(slice) as Record<string, unknown>;
+}
+
+function sanitizePassages(rawPassages: unknown, fallbackIdPrefix: string): ReadingPassage[] {
+  if (!Array.isArray(rawPassages) || rawPassages.length === 0) {
+    throw new Error('返回结果缺少有效段落，请重试。');
+  }
+  return rawPassages.slice(0, 6).map((item, idx) => {
+    const obj = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const logic = (obj.logicBreakdown && typeof obj.logicBreakdown === 'object'
+      ? obj.logicBreakdown
+      : {}) as Record<string, unknown>;
+    const chinese = typeof obj.chinese === 'string' && obj.chinese.trim() ? obj.chinese.trim() : '（待补全正文）';
+    const keyWordsRaw = Array.isArray(obj.keyWords) ? obj.keyWords : [];
+    const keyWords = keyWordsRaw
+      .filter((kw): kw is Record<string, unknown> => Boolean(kw && typeof kw === 'object'))
+      .slice(0, 3)
+      .map((kw) => ({
+        word: typeof kw.word === 'string' ? kw.word : '关键词',
+        original: typeof kw.original === 'string' ? kw.original : '',
+        nuance: typeof kw.nuance === 'string' ? kw.nuance : '',
+      }));
+
+    const microRaw = obj.microCheck && typeof obj.microCheck === 'object'
+      ? (obj.microCheck as Record<string, unknown>)
+      : null;
+    const microOptions =
+      microRaw && Array.isArray(microRaw.options)
+        ? microRaw.options
+            .filter((o): o is Record<string, unknown> => Boolean(o && typeof o === 'object'))
+            .slice(0, 3)
+            .map((o) => ({
+              label: typeof o.label === 'string' ? o.label : '选项',
+              isCorrect: Boolean(o.isCorrect),
+              explanation: typeof o.explanation === 'string' ? o.explanation : '',
+            }))
+        : [];
+
+    return {
+      id: `${fallbackIdPrefix}-p${idx + 1}`,
+      marker: typeof obj.marker === 'string' && obj.marker.trim() ? obj.marker.trim() : `§${idx + 1}`,
+      heading: typeof obj.heading === 'string' && obj.heading.trim() ? obj.heading.trim() : `第 ${idx + 1} 段精读`,
+      chinese,
+      original: typeof obj.original === 'string' && obj.original.trim() ? obj.original.trim() : undefined,
+      originalLang:
+        typeof obj.originalLang === 'string' && obj.originalLang.trim()
+          ? obj.originalLang.trim()
+          : undefined,
+      keySentence:
+        typeof obj.keySentence === 'string' && obj.keySentence.trim()
+          ? obj.keySentence.trim()
+          : chinese.split(/[。！？]/)[0] || chinese.slice(0, 40),
+      logicBreakdown: {
+        premise: typeof logic.premise === 'string' && logic.premise.trim() ? logic.premise.trim() : '识别本段出发前提与背景设定。',
+        inference: typeof logic.inference === 'string' && logic.inference.trim() ? logic.inference.trim() : '观察作者如何从前提到结论推进论证。',
+        conclusion: typeof logic.conclusion === 'string' && logic.conclusion.trim() ? logic.conclusion.trim() : '提炼本段最核心的哲学断言。',
+      },
+      keyWords,
+      hiddenTarget:
+        typeof obj.hiddenTarget === 'string' && obj.hiddenTarget.trim()
+          ? obj.hiddenTarget.trim()
+          : '结合该作者所处时代思潮，思考本段正在回应哪一种常见误解或对立学派。',
+      microCheck:
+        microRaw && typeof microRaw.question === 'string' && microOptions.length >= 2
+          ? {
+              question: microRaw.question,
+              options: microOptions.some((o) => o.isCorrect)
+                ? microOptions
+                : microOptions.map((o, i) => ({ ...o, isCorrect: i === 0 })),
+            }
+          : undefined,
+    };
+  });
+}
+
+export async function generateCustomReadingWithAi(
+  config: AiConfig,
+  input: AiGenerateReadingInput,
+): Promise<ClassicReading> {
+  const query = input.query.trim();
+  if (!query) throw new Error('请输入想要精读的书名、章节或哲学主题。');
+
+  const system: ChatMessage = {
+    role: 'system',
+    content: `你是一位严谨、擅长把艰深原典拆解得通透迷人的哲学导师。请根据用户提供的「书名 / 章节 / 主题」，生成一份可直接用于双栏文本细读工作台的结构化 JSON 对象。
+
+版权与准确性原则：
+1. 若为公版经典（如古希腊、中世纪、近代、19 世纪及更早著作，或中国古代典籍），请提供忠实流畅的中文精译片段及原语短句；
+2. 若为受现代版权保护的 20 世纪后期/当代著作，请采用“不超过 1 句的经典核心短引 + 忠实严谨的结构化转述精析”，切勿大段照搬原书；
+3. 严禁虚构章节号或假冒引文，若不确定精确卷页，请用“核心选段 I / II”标注。
+
+必须严格只输出合法 JSON（不要附加任何多余解释文字），格式如下：
+{
+  "title": "吸引人的细读专题标题（10–20字）",
+  "workTitle": "《书名》及章节名",
+  "originalWorkTitle": "原语书名及年份",
+  "authorName": "作者中文名",
+  "period": "写作年代",
+  "difficulty": "入门 或 进阶 或 硬核",
+  "estimatedMinutes": 12,
+  "originalLang": "原著语种（如 古希腊语/拉丁语/德语/法语/英语/古汉语）",
+  "copyrightMode": "public-domain 或 guided-excerpt",
+  "intro": "2 句简明导读，说明这段文本为何值得细读",
+  "readingTips": "1–2 句阅读抓手提示",
+  "passages": [
+    {
+      "marker": "章节编号或核心短引 I",
+      "heading": "本段小标题",
+      "chinese": "120–220 字的精译正文或忠实精析",
+      "original": "对应原语核心句（1–2 句）",
+      "originalLang": "原语种",
+      "keySentence": "摘自 chinese 字段内的最关键一句论点句",
+      "logicBreakdown": {
+        "premise": "核心前提",
+        "inference": "推论/论证机关",
+        "conclusion": "核心结论"
+      },
+      "keyWords": [
+        { "word": "中文关键词", "original": "原语拼写", "nuance": "译名容易丢失的哲学分量" }
+      ],
+      "hiddenTarget": "本段字里行间暗中反驳的对立观点或时代成见",
+      "microCheck": {
+        "question": "1 道检验是否读懂弦外之音的题",
+        "options": [
+          { "label": "正确选项", "isCorrect": true, "explanation": "简短解析" },
+          { "label": "常见误读干扰项", "isCorrect": false, "explanation": "简短解析" }
+        ]
+      }
+    }
+  ]
+}`,
+  };
+
+  const userParts = [
+    `请为以下目标生成 ${input.passageCount} 个适合逐段精读的核心片段：`,
+    `- 书名 / 章节 / 主题：${query}`,
+  ];
+  if (input.authorHint?.trim()) userParts.push(`- 作者提示：${input.authorHint.trim()}`);
+  if (input.pastedText?.trim()) {
+    userParts.push(
+      `- 用户已提供参考原著片段，请优先围绕以下内容切分并深度拆解：\n${input.pastedText.trim().slice(0, 3500)}`,
+    );
+  }
+
+  const rawReply = await callChatCompletion(
+    config,
+    [system, { role: 'user', content: userParts.join('\n') }],
+    { maxTokens: 4096, autoContinue: true },
+  );
+
+  const parsed = extractJsonObject(rawReply);
+  const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const authorName = typeof parsed.authorName === 'string' && parsed.authorName.trim()
+    ? parsed.authorName.trim()
+    : input.authorHint?.trim() || '哲学家';
+  const workTitle = typeof parsed.workTitle === 'string' && parsed.workTitle.trim()
+    ? parsed.workTitle.trim()
+    : query.startsWith('《') ? query : `《${query}》`;
+  const match = matchPhilosopher(authorName, `${query} ${workTitle}`);
+  const difficulty =
+    parsed.difficulty === '入门' || parsed.difficulty === '硬核' ? parsed.difficulty : '进阶';
+
+  return {
+    id,
+    title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : `${workTitle} · 主题细读`,
+    workTitle,
+    originalWorkTitle:
+      typeof parsed.originalWorkTitle === 'string' && parsed.originalWorkTitle.trim()
+        ? parsed.originalWorkTitle.trim()
+        : workTitle,
+    philosopherId: match.id,
+    authorName,
+    eraId: match.eraId,
+    period: typeof parsed.period === 'string' && parsed.period.trim() ? parsed.period.trim() : '自选扩展',
+    difficulty,
+    estimatedMinutes:
+      typeof parsed.estimatedMinutes === 'number' && parsed.estimatedMinutes > 0
+        ? Math.round(parsed.estimatedMinutes)
+        : input.passageCount * 4,
+    originalLang:
+      typeof parsed.originalLang === 'string' && parsed.originalLang.trim()
+        ? parsed.originalLang.trim()
+        : '中文',
+    copyrightMode: parsed.copyrightMode === 'public-domain' ? 'public-domain' : 'guided-excerpt',
+    intro:
+      typeof parsed.intro === 'string' && parsed.intro.trim()
+        ? parsed.intro.trim()
+        : `围绕「${query}」自动生成的经典细读专题，可配合逐段批注与苏格拉底对话进一步深化理解。`,
+    readingTips:
+      typeof parsed.readingTips === 'string' && parsed.readingTips.trim()
+        ? parsed.readingTips.trim()
+        : '点击左侧任意段落即可联动右侧逻辑拆骨、原语考据与微检；也可就段落随时向作者发问。',
+    passages: sanitizePassages(parsed.passages, id),
+    isCustom: true,
+    createdAt: Date.now(),
+  };
+}
+
+export function createOfflineCustomReading(input: OfflineCustomReadingInput): ClassicReading {
+  const workTitle = input.workTitle.trim() || '自选经典';
+  const formattedWork = workTitle.startsWith('《') ? workTitle : `《${workTitle}》`;
+  const authorName = input.authorName.trim() || '未知作者';
+  const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const match = matchPhilosopher(authorName, `${formattedWork} ${input.title ?? ''}`);
+
+  const blocks = input.rawText
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  let chunks = blocks;
+  if (blocks.length === 1 && blocks[0].length > 260) {
+    const sentences = blocks[0].match(/[^。！？.!?]+[。！？.!?]?/g) ?? [blocks[0]];
+    chunks = [];
+    let buf = '';
+    for (const s of sentences) {
+      if (buf.length + s.length > 220 && buf) {
+        chunks.push(buf.trim());
+        buf = s;
+      } else {
+        buf += s;
+      }
+    }
+    if (buf.trim()) chunks.push(buf.trim());
+  }
+
+  const finalChunks = chunks.slice(0, 6);
+  if (finalChunks.length === 0) {
+    throw new Error('请粘贴至少一段想要精读的原文或译文。');
+  }
+
+  const passages: ReadingPassage[] = finalChunks.map((text, idx) => {
+    const firstSentence = text.split(/[。！？]/)[0]?.trim() || text.slice(0, 36);
+    return {
+      id: `${id}-p${idx + 1}`,
+      marker: `自选 §${idx + 1}`,
+      heading: `第 ${idx + 1} 段 · 待精解`,
+      chinese: text,
+      originalLang: input.originalLang?.trim() || undefined,
+      keySentence: firstSentence,
+      logicBreakdown: {
+        premise: '离线自建段落：可先在下方批注中写下作者这段话的出发假设。',
+        inference: '提示：配置 AI API Key 后点击工作台顶部「AI 补全四维精解」即可自动拆骨。',
+        conclusion: firstSentence,
+      },
+      keyWords: [],
+      hiddenTarget: '思考：这段文字正在回应什么常见偏见或哪一位哲学对手？',
+    };
+  });
+
+  return {
+    id,
+    title: input.title?.trim() || `${formattedWork} · 个人细读`,
+    workTitle: formattedWork,
+    originalWorkTitle: formattedWork,
+    philosopherId: match.id,
+    authorName,
+    eraId: match.eraId,
+    period: '离线自建',
+    difficulty: '进阶',
+    estimatedMinutes: Math.max(5, passages.length * 3),
+    originalLang: input.originalLang?.trim() || '中文',
+    copyrightMode: 'custom',
+    intro: `由你手动导入的「${formattedWork}」精读文本，已自动切分为 ${passages.length} 个段落。支持逐段批注、划句收藏及一键 AI 补全四维精解。`,
+    readingTips: '先自己逐段标出前提与疑问并写下批注；若已配置 BYOK API Key，可点击右上角「AI 补全四维精解」获得深度拆解。',
+    passages,
+    isCustom: true,
+    createdAt: Date.now(),
+  };
+}
+
+export async function enrichCustomReadingWithAi(
+  config: AiConfig,
+  reading: ClassicReading,
+): Promise<ClassicReading> {
+  const pasted = reading.passages
+    .map((p, i) => `【第 ${i + 1} 段】\n${p.chinese}`)
+    .join('\n\n');
+
+  const system: ChatMessage = {
+    role: 'system',
+    content: `你是一位严谨的哲学细读导师。用户已提供一份自建原典文本（包含 ${reading.passages.length} 个段落），请保留每段核心正文，为其补全高质量的四维精解 JSON。
+必须严格只输出合法 JSON 对象，结构如下：
+{
+  "intro": "2 句精炼导读",
+  "readingTips": "1–2 句细读抓手",
+  "passages": [
+    {
+      "marker": "段落标号",
+      "heading": "本段小标题",
+      "chinese": "保留原段正文（可略微优化标点）",
+      "original": "如能确认原语核心短句请填写，否则留空字符串",
+      "keySentence": "摘自本段的最核心论点句",
+      "logicBreakdown": { "premise": "前提", "inference": "推论", "conclusion": "结论" },
+      "keyWords": [ { "word": "中文词", "original": "原语或拼音", "nuance": "哲学分量解析" } ],
+      "hiddenTarget": "本段隐形反驳对象",
+      "microCheck": {
+        "question": "检验是否读懂弦外之音的问题",
+        "options": [
+          { "label": "正确选项", "isCorrect": true, "explanation": "简短解析" },
+          { "label": "干扰选项", "isCorrect": false, "explanation": "简短解析" }
+        ]
+      }
+    }
+  ]
+}`,
+  };
+
+  const user = `著作：${reading.workTitle}\n作者：${reading.authorName}\n原语种：${reading.originalLang}\n\n请逐段补全四维精解：\n${pasted.slice(0, 4000)}`;
+  const rawReply = await callChatCompletion(
+    config,
+    [system, { role: 'user', content: user }],
+    { maxTokens: 4096, autoContinue: true },
+  );
+  const parsed = extractJsonObject(rawReply);
+
+  return {
+    ...reading,
+    intro: typeof parsed.intro === 'string' && parsed.intro.trim() ? parsed.intro.trim() : reading.intro,
+    readingTips:
+      typeof parsed.readingTips === 'string' && parsed.readingTips.trim()
+        ? parsed.readingTips.trim()
+        : reading.readingTips,
+    passages: sanitizePassages(parsed.passages, reading.id),
+  };
+}

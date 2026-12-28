@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpenText,
   BookPlus,
   CheckCircle2,
+  Library,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -13,6 +14,8 @@ import { ERAS } from '../data/eras';
 import { useStudy } from '../context/StudyContext';
 import { CloseReadingStudio } from '../components/reader/CloseReadingStudio';
 import { CustomReadingModal } from '../components/reader/CustomReadingModal';
+import { EbookImportModal } from '../components/reading/EbookImportModal';
+import { listEbooks } from '../services/ebookParser';
 
 export const ReaderPage: React.FC = () => {
   const { readingId } = useParams<{ readingId: string }>();
@@ -27,9 +30,25 @@ export const ReaderPage: React.FC = () => {
   } = useStudy();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [ebookModalOpen, setEbookModalOpen] = useState(false);
+  const [ebookCount, setEbookCount] = useState(0);
   const [sourceFilter, setSourceFilter] = useState<'all' | 'builtin' | 'custom'>('all');
   const [diffFilter, setDiffFilter] = useState<'all' | '入门' | '进阶' | '硬核'>('all');
   const [eraFilter, setEraFilter] = useState<string>('all');
+
+  useEffect(() => {
+    let active = true;
+    listEbooks()
+      .then((books) => {
+        if (active) setEbookCount(books.length);
+      })
+      .catch(() => {
+        // ignore IndexedDB unavailability
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const allReadings = useMemo(
     () => [...customReadings, ...CLASSIC_READINGS],
@@ -88,13 +107,29 @@ export const ReaderPage: React.FC = () => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-[var(--accent-gold)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-92"
-          >
-            <BookPlus className="h-4 w-4" /> 扩展自选经典
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setEbookModalOpen(true)}
+              className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-[var(--accent-gold)]/55 bg-[color-mix(in_srgb,var(--accent-gold)_11%,var(--bg-surface))] px-4 py-3 text-sm font-semibold text-[var(--accent-gold)] shadow-sm transition hover:bg-[color-mix(in_srgb,var(--accent-gold)_18%,var(--bg-surface))]"
+            >
+              <Library className="h-4 w-4" />
+              <span>导入整本电子书</span>
+              {ebookCount > 0 && (
+                <span className="rounded-full bg-[var(--accent-gold)] px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">
+                  {ebookCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-[var(--accent-gold)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-92"
+            >
+              <BookPlus className="h-4 w-4" /> 扩展自选经典
+            </button>
+          </div>
         </div>
 
         {/* KPIs */}
@@ -274,6 +309,16 @@ export const ReaderPage: React.FC = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         onCreated={(reading) => {
+          addCustomReading(reading);
+          navigate(`/reader/${reading.id}`);
+        }}
+      />
+
+      <EbookImportModal
+        open={ebookModalOpen}
+        onClose={() => setEbookModalOpen(false)}
+        onShelfCountChange={setEbookCount}
+        onReadingCreated={(reading) => {
           addCustomReading(reading);
           navigate(`/reader/${reading.id}`);
         }}

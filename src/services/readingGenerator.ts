@@ -32,7 +32,94 @@ function matchPhilosopher(authorName: string, query: string): { id?: string; era
   return matched ? { id: matched.id, eraId: matched.eraId } : {};
 }
 
-function extractJsonObject(raw: string): Record<string, unknown> {
+/**
+ * 字符级状态机修复大模型常见的畸形 JSON：
+ * - 双引号字符串内部的裸换行 (\n/\r)、制表符 (\t) 及其他 ASCII 控制字符 (0x00–0x1F)
+ * - 字符串内部非法/孤立反斜杠转义（如 \s、\'）
+ * - 字符串外部的对象/数组尾随逗号
+ */
+function repairLlmJson(input: string): string {
+  let out = '';
+  let inString = false;
+  let escape = false;
+
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    const code = ch.charCodeAt(0);
+
+    if (inString) {
+      if (escape) {
+        escape = false;
+        if (ch === '"' || ch === '\\' || ch === '/' || ch === 'b' || ch === 'f' || ch === 'n' || ch === 'r' || ch === 't') {
+          out += '\\' + ch;
+        } else if (ch === 'u' && /^[0-9a-fA-F]{4}$/.test(input.slice(i + 1, i + 5))) {
+          out += '\\u' + input.slice(i + 1, i + 5);
+          i += 4;
+        } else if (ch === '\n') {
+          out += '\\n';
+        } else if (ch === '\r') {
+          if (input[i + 1] === '\n') i += 1;
+          out += '\\n';
+        } else if (ch === '\t') {
+          out += '\\t';
+        } else if (code < 0x20) {
+          // 丢弃其他不可见控制字符
+        } else {
+          // 非法转义字符（如 \s、\'），保留反斜杠本身避免 JSON.parse 报错
+          out += '\\\\' + ch;
+        }
+        continue;
+      }
+
+      if (ch === '\\') {
+        escape = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = false;
+        out += ch;
+        continue;
+      }
+      if (ch === '\n') {
+        out += '\\n';
+        continue;
+      }
+      if (ch === '\r') {
+        if (input[i + 1] === '\n') i += 1;
+        out += '\\n';
+        continue;
+      }
+      if (ch === '\t') {
+        out += '\\t';
+        continue;
+      }
+      if (code < 0x20) {
+        // 清理 0x00–0x1F 中除 \n/\r/\t 外的控制字符（如 \u0007、\u0000 等）
+        continue;
+      }
+      out += ch;
+    } else {
+      if (ch === '"') {
+        inString = true;
+        out += ch;
+      } else if (ch === ',') {
+        let j = i + 1;
+        while (j < input.length && /\s/.test(input[j])) j += 1;
+        if (input[j] === '}' || input[j] === ']') {
+          continue; // 移除尾随逗号
+        }
+        out += ch;
+      } else {
+        out += ch;
+      }
+    }
+  }
+
+  if (escape) out += '\\\\';
+  return out;
+}
+
+export function parseLlmJsonObject(raw: string): Record<string, unknown> {
   const cleaned = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -44,7 +131,20 @@ function extractJsonObject(raw: string): Record<string, unknown> {
     throw new Error('模型未返回有效的 JSON 结构，请重试或换一个更具体的书名/主题。');
   }
   const slice = cleaned.slice(start, end + 1);
-  return JSON.parse(slice) as Record<string, unknown>;
+  try {
+    return JSON.parse(slice) as Record<string, unknown>;
+  } catch {
+    const repaired = repairLlmJson(slice);
+    try {
+      return JSON.parse(repaired) as Record<string, unknown>;
+    } catch {
+      throw new Error('AI 返回的数据格式存在瑕疵（已尝试自动修复控制字符与标点仍失败），请重试一次或缩短输入内容。');
+    }
+  }
+}
+
+function extractJsonObject(raw: string): Record<string, unknown> {
+  return parseLlmJsonObject(raw);
 }
 
 function sanitizePassages(rawPassages: unknown, fallbackIdPrefix: string): ReadingPassage[] {
@@ -135,7 +235,7 @@ export async function generateCustomReadingWithAi(
 2. 若为受现代版权保护的 20 世纪后期/当代著作，请采用“不超过 1 句的经典核心短引 + 忠实严谨的结构化转述精析”，切勿大段照搬原书；
 3. 严禁虚构章节号或假冒引文，若不确定精确卷页，请用“核心选段 I / II”标注。
 
-必须严格只输出合法 JSON（不要附加任何多余解释文字），格式如下：
+必须严格只输出合法 JSON（不要附加任何多余解释文字；JSON 字符串值内禁止出现未转义换行符，如需换行请使用 \\n），格式如下：
 {
   "title": "吸引人的细读专题标题（10–20字）",
   "workTitle": "《书名》及章节名",
@@ -191,7 +291,7 @@ export async function generateCustomReadingWithAi(
   const rawReply = await callChatCompletion(
     config,
     [system, { role: 'user', content: userParts.join('\n') }],
-    { maxTokens: 4096, autoContinue: true },
+    { maxTokens: 4096, autoContinue: true, jsonMode: true },
   );
 
   const parsed = extractJsonObject(rawReply);
@@ -326,7 +426,7 @@ export async function enrichCustomReadingWithAi(
   const system: ChatMessage = {
     role: 'system',
     content: `你是一位严谨的哲学细读导师。用户已提供一份自建原典文本（包含 ${reading.passages.length} 个段落），请保留每段核心正文，为其补全高质量的四维精解 JSON。
-必须严格只输出合法 JSON 对象，结构如下：
+必须严格只输出合法 JSON 对象（JSON 字符串值内禁止出现未转义换行符，如需换行请使用 \\n），结构如下：
 {
   "intro": "2 句精炼导读",
   "readingTips": "1–2 句细读抓手",
@@ -356,7 +456,7 @@ export async function enrichCustomReadingWithAi(
   const rawReply = await callChatCompletion(
     config,
     [system, { role: 'user', content: user }],
-    { maxTokens: 4096, autoContinue: true },
+    { maxTokens: 4096, autoContinue: true, jsonMode: true },
   );
   const parsed = extractJsonObject(rawReply);
 

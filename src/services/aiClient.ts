@@ -118,6 +118,8 @@ export interface ChatCompletionOptions {
   signal?: AbortSignal;
   maxTokens?: number;
   autoContinue?: boolean;
+  /** 开启 OpenAI/DeepSeek 兼容的 JSON 结构化输出（response_format: { type: 'json_object' }），不支持时自动 400 回退 */
+  jsonMode?: boolean;
 }
 
 const DEFAULT_MAX_TOKENS = 8192;
@@ -192,6 +194,7 @@ async function requestCompletionOnce(
   messages: ChatMessage[],
   maxTokens: number | undefined,
   signal?: AbortSignal,
+  jsonMode?: boolean,
 ): Promise<CompletionResult> {
   const base = config.baseUrl.trim().replace(/\/+$/, '');
   const apiKey = config.apiKey.trim();
@@ -213,13 +216,17 @@ async function requestCompletionOnce(
   } else if (typeof maxTokens === 'number') {
     body.max_tokens = maxTokens;
   }
+  if (jsonMode) {
+    body.response_format = { type: 'json_object' };
+  }
 
   let { res, rawData } = await fetchJsonWithBody(base, apiKey, body, signal);
 
-  // Some proxies reject reasoning_effort with HTTP 400; retry once cleanly without it.
-  if (!res.ok && res.status === 400 && 'reasoning_effort' in body) {
+  // Some proxies/reasoning models reject reasoning_effort or response_format with HTTP 400; retry cleanly without them.
+  if (!res.ok && res.status === 400 && ('reasoning_effort' in body || 'response_format' in body)) {
     const fallbackBody = { ...body };
     delete fallbackBody.reasoning_effort;
+    delete fallbackBody.response_format;
     ({ res, rawData } = await fetchJsonWithBody(base, apiKey, fallbackBody, signal));
   }
 
@@ -287,8 +294,9 @@ export async function callChatCompletion(
       : (optionsOrSignal ?? {});
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
   const autoContinue = options.autoContinue !== false;
+  const jsonMode = Boolean(options.jsonMode);
 
-  let first = await requestCompletionOnce(config, messages, maxTokens, options.signal);
+  let first = await requestCompletionOnce(config, messages, maxTokens, options.signal, jsonMode);
 
   // If the gateway/thinking model returned an empty reply (not content_filter/refusal),
   // automatically retry once without max_tokens cap and with an explicit short-output nudge.
@@ -299,9 +307,9 @@ export async function callChatCompletion(
   ) {
     const retryMessages: ChatMessage[] = [
       ...messages,
-      { role: 'user', content: '请直接输出简短完整的简体中文发言正文，不要输出空白。' },
+      { role: 'user', content: jsonMode ? '请直接输出合法的 JSON 对象正文，不要输出空白。' : '请直接输出简短完整的简体中文发言正文，不要输出空白。' },
     ];
-    first = await requestCompletionOnce(config, retryMessages, undefined, options.signal);
+    first = await requestCompletionOnce(config, retryMessages, undefined, options.signal, jsonMode);
   }
 
   if (!first.text) {
@@ -322,7 +330,7 @@ export async function callChatCompletion(
     },
   ];
   try {
-    const second = await requestCompletionOnce(config, contMessages, maxTokens, options.signal);
+    const second = await requestCompletionOnce(config, contMessages, maxTokens, options.signal, jsonMode);
     if (!second.text) return first.text;
     return `${first.text}${second.text}`.trim();
   } catch {

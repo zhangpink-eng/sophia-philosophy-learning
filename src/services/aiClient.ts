@@ -316,7 +316,17 @@ export async function callChatCompletion(
     throw new Error(formatEmptyReplyError(first));
   }
 
-  if (!autoContinue || first.finishReason !== 'length') {
+  if (jsonMode && first.finishReason === 'length') {
+    const trimmed = first.text.trim().replace(/\s*```$/, '').trim();
+    if (!trimmed.endsWith('}')) {
+      throw new Error(
+        'AI 输出内容过长触发了模型单次长度上限（finish_reason: length）导致 JSON 被截断，请缩短单次选段字数或重试。',
+      );
+    }
+    return first.text;
+  }
+
+  if (!autoContinue || jsonMode || first.finishReason !== 'length') {
     return first.text;
   }
 

@@ -88,6 +88,7 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [config, setConfig] = useState<AiConfig>(() => loadAiConfig());
   const [enriching, setEnriching] = useState(false);
+  const [enrichProgress, setEnrichProgress] = useState<string | null>(null);
   const [enrichError, setEnrichError] = useState<string | null>(null);
 
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -97,6 +98,7 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
   useEffect(() => {
     setActiveIdx(0);
     setPickedOption({});
+    setEnrichProgress(null);
     setEnrichError(null);
     if (canSpeak) window.speechSynthesis.cancel();
     setSpeakingId(null);
@@ -137,14 +139,26 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
       return;
     }
     setEnriching(true);
+    setEnrichProgress(null);
     setEnrichError(null);
     try {
-      const updated = await enrichCustomReadingWithAi(config, reading);
+      const updated = await enrichCustomReadingWithAi(
+        config,
+        reading,
+        ({ batchStart, batchEnd, total }) => {
+          setEnrichProgress(
+            batchStart === batchEnd
+              ? `正在补全第 ${batchStart} / ${total} 段…`
+              : `正在补全第 ${batchStart}–${batchEnd} / ${total} 段…`,
+          );
+        },
+      );
       onUpdated?.(updated);
     } catch (err) {
       setEnrichError(err instanceof Error ? err.message : '补全精解失败。');
     } finally {
       setEnriching(false);
+      setEnrichProgress(null);
     }
   };
 
@@ -178,7 +192,7 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-gold)]/55 bg-[color-mix(in_srgb,var(--accent-gold)_12%,var(--bg-surface))] px-3 py-1.5 text-xs font-semibold text-[var(--accent-gold)] hover:border-[var(--accent-gold)] disabled:opacity-50"
             >
               {enriching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-              {enriching ? '正在补全精解…' : 'AI 补全四维精解'}
+              {enriching ? (enrichProgress ?? '正在补全精解…') : 'AI 补全四维精解'}
             </button>
           )}
           <button

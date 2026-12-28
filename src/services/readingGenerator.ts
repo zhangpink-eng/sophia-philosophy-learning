@@ -291,7 +291,7 @@ export async function generateCustomReadingWithAi(
   const rawReply = await callChatCompletion(
     config,
     [system, { role: 'user', content: userParts.join('\n') }],
-    { maxTokens: 4096, autoContinue: true, jsonMode: true },
+    { maxTokens: 8192, autoContinue: false, jsonMode: true },
   );
 
   const parsed = extractJsonObject(rawReply);
@@ -370,7 +370,7 @@ export function createOfflineCustomReading(input: OfflineCustomReadingInput): Cl
     if (buf.trim()) chunks.push(buf.trim());
   }
 
-  const finalChunks = chunks.slice(0, 6);
+  const finalChunks = chunks.slice(0, 12);
   if (finalChunks.length === 0) {
     throw new Error('请粘贴至少一段想要精读的原文或译文。');
   }
@@ -415,28 +415,154 @@ export function createOfflineCustomReading(input: OfflineCustomReadingInput): Cl
   };
 }
 
+export interface EnrichProgress {
+  completed: number;
+  total: number;
+  batchStart: number;
+  batchEnd: number;
+}
+
+function mergeEnrichedPassage(
+  orig: ReadingPassage,
+  raw: Record<string, unknown> | undefined,
+  globalNumber: number,
+): ReadingPassage {
+  const obj = raw ?? {};
+  const logic = (obj.logicBreakdown && typeof obj.logicBreakdown === 'object'
+    ? obj.logicBreakdown
+    : {}) as Record<string, unknown>;
+
+  const keyWordsRaw = Array.isArray(obj.keyWords) ? obj.keyWords : [];
+  const keyWords = keyWordsRaw
+    .filter((kw): kw is Record<string, unknown> => Boolean(kw && typeof kw === 'object'))
+    .slice(0, 3)
+    .map((kw) => ({
+      word: typeof kw.word === 'string' ? kw.word : '关键词',
+      original: typeof kw.original === 'string' ? kw.original : '',
+      nuance: typeof kw.nuance === 'string' ? kw.nuance : '',
+    }));
+
+  const microRaw =
+    obj.microCheck && typeof obj.microCheck === 'object'
+      ? (obj.microCheck as Record<string, unknown>)
+      : null;
+  const microOptions =
+    microRaw && Array.isArray(microRaw.options)
+      ? microRaw.options
+          .filter((o): o is Record<string, unknown> => Boolean(o && typeof o === 'object'))
+          .slice(0, 3)
+          .map((o) => ({
+            label: typeof o.label === 'string' ? o.label : '选项',
+            isCorrect: Boolean(o.isCorrect),
+            explanation: typeof o.explanation === 'string' ? o.explanation : '',
+          }))
+      : [];
+
+  return {
+    id: orig.id,
+    marker:
+      typeof obj.marker === 'string' && obj.marker.trim()
+        ? obj.marker.trim()
+        : orig.marker || `§${globalNumber}`,
+    heading:
+      typeof obj.heading === 'string' && obj.heading.trim()
+        ? obj.heading.trim()
+        : orig.heading || `第 ${globalNumber} 段精读`,
+    chinese: orig.chinese,
+    original:
+      typeof obj.original === 'string' && obj.original.trim()
+        ? obj.original.trim()
+        : orig.original,
+    originalLang:
+      typeof obj.originalLang === 'string' && obj.originalLang.trim()
+        ? obj.originalLang.trim()
+        : orig.originalLang,
+    keySentence:
+      typeof obj.keySentence === 'string' && obj.keySentence.trim()
+        ? obj.keySentence.trim()
+        : orig.keySentence || orig.chinese.split(/[。！？]/)[0] || orig.chinese.slice(0, 40),
+    logicBreakdown: {
+      premise:
+        typeof logic.premise === 'string' && logic.premise.trim()
+          ? logic.premise.trim()
+          : orig.logicBreakdown?.premise || '识别本段出发前提与背景设定。',
+      inference:
+        typeof logic.inference === 'string' && logic.inference.trim()
+          ? logic.inference.trim()
+          : orig.logicBreakdown?.inference || '观察作者如何从前提到结论推进论证。',
+      conclusion:
+        typeof logic.conclusion === 'string' && logic.conclusion.trim()
+          ? logic.conclusion.trim()
+          : orig.logicBreakdown?.conclusion || '提炼本段最核心的哲学断言。',
+    },
+    keyWords: keyWords.length > 0 ? keyWords : orig.keyWords,
+    hiddenTarget:
+      typeof obj.hiddenTarget === 'string' && obj.hiddenTarget.trim()
+        ? obj.hiddenTarget.trim()
+        : orig.hiddenTarget || '结合该作者所处时代思潮，思考本段正在回应哪一种常见误解或对立学派。',
+    microCheck:
+      microRaw && typeof microRaw.question === 'string' && microOptions.length >= 2
+        ? {
+            question: microRaw.question,
+            options: microOptions.some((o) => o.isCorrect)
+              ? microOptions
+              : microOptions.map((o, i) => ({ ...o, isCorrect: i === 0 })),
+          }
+        : orig.microCheck,
+  };
+}
+
 export async function enrichCustomReadingWithAi(
   config: AiConfig,
   reading: ClassicReading,
+  onProgress?: (p: EnrichProgress) => void,
 ): Promise<ClassicReading> {
-  const pasted = reading.passages
-    .map((p, i) => `【第 ${i + 1} 段】\n${p.chinese}`)
-    .join('\n\n');
+  const total = reading.passages.length;
+  if (total === 0) return reading;
 
-  const system: ChatMessage = {
-    role: 'system',
-    content: `你是一位严谨的哲学细读导师。用户已提供一份自建原典文本（包含 ${reading.passages.length} 个段落），请保留每段核心正文，为其补全高质量的四维精解 JSON。
-必须严格只输出合法 JSON 对象（JSON 字符串值内禁止出现未转义换行符，如需换行请使用 \\n），结构如下：
+  const BATCH_SIZE = 2;
+  const enrichedPassages: ReadingPassage[] = [...reading.passages];
+  let nextIntro = reading.intro;
+  let nextReadingTips = reading.readingTips;
+
+  for (let start = 0; start < total; start += BATCH_SIZE) {
+    const end = Math.min(start + BATCH_SIZE, total);
+    const batch = reading.passages.slice(start, end);
+    const isFirstBatch = start === 0;
+
+    onProgress?.({
+      completed: start,
+      total,
+      batchStart: start + 1,
+      batchEnd: end,
+    });
+
+    const pasted = batch
+      .map((p, offset) => `【第 ${start + offset + 1} 段】\n${p.chinese.slice(0, 2200)}`)
+      .join('\n\n');
+
+    const metaFields = isFirstBatch
+      ? `  "intro": "2 句精炼导读",\n  "readingTips": "1–2 句细读抓手",\n`
+      : '';
+
+    const system: ChatMessage = {
+      role: 'system',
+      content: `你是一位严谨的哲学细读导师。用户已提供自建原典文本中的第 ${start + 1}–${end} 段（共 ${batch.length} 段），请为每段补全高质量的四维精解 JSON。
+重要规则：
+1. 严禁输出 chinese 原文字段（系统已在本地保留原段正文），请只输出精解字段；
+2. 每项必须带准确的 "index"（整数，对应用户标注的段号 ${start + 1} 到 ${end}）；
+3. 必须严格只输出合法 JSON 对象；所有双引号内禁止出现未转义换行符或未转义英文双引号（如需引用请用中文弯引号“”或单引号，换行请用 \\n）。
+
+返回结构如下：
 {
-  "intro": "2 句精炼导读",
-  "readingTips": "1–2 句细读抓手",
-  "passages": [
+${metaFields}  "passages": [
     {
+      "index": ${start + 1},
       "marker": "段落标号",
       "heading": "本段小标题",
-      "chinese": "保留原段正文（可略微优化标点）",
       "original": "如能确认原语核心短句请填写，否则留空字符串",
-      "keySentence": "摘自本段的最核心论点句",
+      "originalLang": "原语种（可选）",
+      "keySentence": "摘自本段的最关键一句论点句",
       "logicBreakdown": { "premise": "前提", "inference": "推论", "conclusion": "结论" },
       "keyWords": [ { "word": "中文词", "original": "原语或拼音", "nuance": "哲学分量解析" } ],
       "hiddenTarget": "本段隐形反驳对象",
@@ -450,23 +576,55 @@ export async function enrichCustomReadingWithAi(
     }
   ]
 }`,
-  };
+    };
 
-  const user = `著作：${reading.workTitle}\n作者：${reading.authorName}\n原语种：${reading.originalLang}\n\n请逐段补全四维精解：\n${pasted.slice(0, 4000)}`;
-  const rawReply = await callChatCompletion(
-    config,
-    [system, { role: 'user', content: user }],
-    { maxTokens: 4096, autoContinue: true, jsonMode: true },
-  );
-  const parsed = extractJsonObject(rawReply);
+    const user = `著作：${reading.workTitle}\n作者：${reading.authorName}\n原语种：${reading.originalLang}\n\n请仅为以下第 ${start + 1}–${end} 段补全四维精解（不要在输出中重复原段正文）：\n${pasted}`;
+
+    const rawReply = await callChatCompletion(
+      config,
+      [system, { role: 'user', content: user }],
+      { maxTokens: 8192, autoContinue: false, jsonMode: true },
+    );
+    const parsed = extractJsonObject(rawReply);
+
+    if (isFirstBatch) {
+      if (typeof parsed.intro === 'string' && parsed.intro.trim()) {
+        nextIntro = parsed.intro.trim();
+      }
+      if (typeof parsed.readingTips === 'string' && parsed.readingTips.trim()) {
+        nextReadingTips = parsed.readingTips.trim();
+      }
+    }
+
+    if (!Array.isArray(parsed.passages) || parsed.passages.length === 0) {
+      throw new Error(`第 ${start + 1}–${end} 段返回结果缺少有效 passages 数组，请重试。`);
+    }
+
+    const rawItems = parsed.passages.filter(
+      (item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'),
+    );
+
+    batch.forEach((orig, offset) => {
+      const globalNumber = start + offset + 1;
+      const byIndex = rawItems.find(
+        (item) => typeof item.index === 'number' && Math.round(item.index) === globalNumber,
+      );
+      const matched = byIndex ?? rawItems[offset];
+      enrichedPassages[start + offset] = mergeEnrichedPassage(orig, matched, globalNumber);
+    });
+  }
+
+  onProgress?.({
+    completed: total,
+    total,
+    batchStart: total,
+    batchEnd: total,
+  });
 
   return {
     ...reading,
-    intro: typeof parsed.intro === 'string' && parsed.intro.trim() ? parsed.intro.trim() : reading.intro,
-    readingTips:
-      typeof parsed.readingTips === 'string' && parsed.readingTips.trim()
-        ? parsed.readingTips.trim()
-        : reading.readingTips,
-    passages: sanitizePassages(parsed.passages, reading.id),
+    intro: nextIntro,
+    readingTips: nextReadingTips,
+    passages: enrichedPassages,
   };
 }

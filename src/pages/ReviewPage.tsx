@@ -1,10 +1,27 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, BookMarked, Cloud, Download, Layers, NotebookPen, RefreshCw, RotateCw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowRight,
+  BookMarked,
+  Cloud,
+  Compass,
+  Download,
+  Layers,
+  MessageSquareWarning,
+  NotebookPen,
+  RefreshCw,
+  RotateCw,
+  Sparkles,
+} from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { GLOSSARY_MAP, GLOSSARY_TERMS } from '../data/glossary';
 import { PHILOSOPHER_MAP } from '../data/philosophers';
 import { CLASSIC_READING_MAP } from '../data/classicReadings';
+import { PhilosophyRadar } from '../components/review/PhilosophyRadar';
+import { AnnotationStarGraph } from '../components/review/AnnotationStarGraph';
+import { ExLibrisExporter } from '../components/review/ExLibrisExporter';
+import { FeynmanStressTest } from '../components/review/FeynmanStressTest';
+import { ContemporaryLensLab } from '../components/review/ContemporaryLensLab';
 
 interface FlashcardItem {
   id: string;
@@ -57,11 +74,31 @@ export const ReviewPage: React.FC = () => {
     syncCloudNow,
   } = useStudy();
 
-  const [tab, setTab] = useState<'flashcards' | 'notes'>('flashcards');
+  const [searchParams, setSearchParams] = useSearchParams();
+  type StudyTab = 'radar' | 'feynman' | 'lens' | 'flashcards' | 'notes';
+  const paramTab = searchParams.get('tab') as StudyTab | null;
+  const initialTab: StudyTab =
+    paramTab && ['radar', 'feynman', 'lens', 'flashcards', 'notes'].includes(paramTab)
+      ? paramTab
+      : 'radar';
+
+  const [tab, setTab] = useState<StudyTab>(initialTab);
   const [useFeatured, setUseFeatured] = useState(false);
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [mdNotice, setMdNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const next = searchParams.get('tab') as StudyTab | null;
+    if (next && ['radar', 'feynman', 'lens', 'flashcards', 'notes'].includes(next)) {
+      setTab(next);
+    }
+  }, [searchParams]);
+
+  const switchTab = (next: StudyTab) => {
+    setTab(next);
+    setSearchParams(next === 'radar' ? {} : { tab: next }, { replace: true });
+  };
 
   const cards = useMemo<FlashcardItem[]>(() => {
     const saved: FlashcardItem[] = [];
@@ -147,13 +184,13 @@ export const ReviewPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-gold)]">
-            <BookMarked className="h-4 w-4" /> Personal Study Room · V4.0
+            <BookMarked className="h-4 w-4" /> Personal Study Room · V5.0 思辨书房版
           </div>
           <h1 className="font-serif-editorial mt-1.5 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
             个人哲学书房
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
-            拒绝“读完两周全忘光”：通过间隔复习闪卡巩固核心概念，汇集各章个人思考随笔，并一键导出结构化 Markdown 笔记。
+            从“读懂”走向“会论证与沉淀”：查看个人哲学坐标与批注星图、导出藏书票 PNG、体验费曼压力测试与当代议题透镜，并配合间隔复习闪卡巩固核心概念。
           </p>
         </div>
 
@@ -240,29 +277,30 @@ export const ReviewPage: React.FC = () => {
 
       {/* Tab switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 text-sm">
-          <button
-            type="button"
-            onClick={() => setTab('flashcards')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 font-medium transition ${
-              tab === 'flashcards'
-                ? 'bg-[var(--accent-gold)] text-white'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Layers className="h-4 w-4" /> 间隔复习闪卡
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('notes')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 font-medium transition ${
-              tab === 'notes'
-                ? 'bg-[var(--accent-gold)] text-white'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <NotebookPen className="h-4 w-4" /> 我的随笔与批注（{noteEntries.length + annotationEntries.length}）
-          </button>
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 text-xs sm:text-sm">
+          {[
+            { id: 'radar' as const, label: '哲学坐标与藏书票', icon: Compass },
+            { id: 'feynman' as const, label: '费曼压力测试', icon: MessageSquareWarning },
+            { id: 'lens' as const, label: '当代透镜', icon: Sparkles },
+            { id: 'flashcards' as const, label: '间隔闪卡', icon: Layers },
+            { id: 'notes' as const, label: `随笔批注（${noteEntries.length + annotationEntries.length}）`, icon: NotebookPen },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchTab(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-medium transition ${
+                  tab === item.id
+                    ? 'bg-[var(--accent-gold)] text-white'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> {item.label}
+              </button>
+            );
+          })}
         </div>
 
         {tab === 'flashcards' && (bookmarkedTerms.length > 0 || bookmarkedQuotes.length > 0) && (
@@ -279,6 +317,18 @@ export const ReviewPage: React.FC = () => {
           </button>
         )}
       </div>
+
+      {tab === 'radar' && (
+        <div className="space-y-6">
+          <PhilosophyRadar />
+          <AnnotationStarGraph />
+          <ExLibrisExporter />
+        </div>
+      )}
+
+      {tab === 'feynman' && <FeynmanStressTest />}
+
+      {tab === 'lens' && <ContemporaryLensLab />}
 
       {tab === 'flashcards' && currentCard && (
         <div className="space-y-5">

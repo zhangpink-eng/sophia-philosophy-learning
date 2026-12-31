@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   BookOpenText,
   Compass,
   FlaskConical,
@@ -27,6 +28,7 @@ import {
   DOMAIN_EVOLUTION_TRACKS,
 } from '../data/culturalResonanceDeep';
 import { THEMATIC_PATHWAYS } from '../data/thematicPathways';
+import { DAOSHU_BRIDGE_BY_ERA } from '../data/v5StudioData';
 import { CulturalEchoCard } from '../components/resonance/CulturalEchoCard';
 import { CulturalDecoderViewer } from '../components/resonance/CulturalDecoderViewer';
 import { ArtworkPreviewModal } from '../components/resonance/ArtworkPreviewModal';
@@ -494,6 +496,17 @@ export const ResonancePage: React.FC = () => {
                             <div className="mt-1 text-[var(--text-secondary)]">
                               {era.easternParallel.thinkers}
                             </div>
+                            {DAOSHU_BRIDGE_BY_ERA[era.id] && (
+                              <a
+                                href={DAOSHU_BRIDGE_BY_ERA[era.id].url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-2 inline-flex items-center gap-1 font-semibold text-[var(--accent-gold)] hover:underline"
+                                title={DAOSHU_BRIDGE_BY_ERA[era.id].note}
+                              >
+                                去《道枢》对照研习 <ArrowUpRight className="h-3 w-3" />
+                              </a>
+                            )}
                           </div>
                         )}
                       </div>

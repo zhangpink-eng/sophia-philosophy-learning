@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Compass, Globe2, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle2, Compass, Globe2, Sparkles } from 'lucide-react';
 import { ERA_MAP, ERAS } from '../data/eras';
 import { getPhilosophersByEra } from '../data/philosophers';
 import { CULTURAL_DOMAIN_META, ERA_CULTURAL_RESONANCE } from '../data/culturalEchoes';
+import { DAOSHU_BRIDGE_BY_ERA } from '../data/v5StudioData';
 import { CulturalEchoCard } from '../components/resonance/CulturalEchoCard';
 import type { CulturalDomain } from '../types/philosophy';
 import { useStudy } from '../context/StudyContext';
@@ -180,6 +181,18 @@ export const EraPage: React.FC = () => {
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {era.easternParallel.comparison}
                 </p>
+                {DAOSHU_BRIDGE_BY_ERA[era.id] && (
+                  <a
+                    href={DAOSHU_BRIDGE_BY_ERA[era.id].url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-1 rounded-lg border border-[var(--accent-gold)]/45 bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--accent-gold)] transition hover:border-[var(--accent-gold)]"
+                    title={DAOSHU_BRIDGE_BY_ERA[era.id].note}
+                  >
+                    去《道枢》对照研习：{DAOSHU_BRIDGE_BY_ERA[era.id].label}
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                )}
                 {era.historicalEvents && era.historicalEvents.length > 0 && (
                   <div className="mt-4 border-t border-[var(--accent-gold)]/20 pt-3">
                     <div className="text-[10px] font-semibold text-[var(--text-muted)]">

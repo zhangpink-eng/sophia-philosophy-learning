@@ -642,6 +642,12 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
                   >
                     <MessageSquareText className="h-4 w-4" /> 就本段向「{reading.authorName}」发问
                   </button>
+                  <Link
+                    to="/review?tab=feynman"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-plum)]/40 bg-[color-mix(in_srgb,var(--accent-plum)_8%,var(--bg-surface))] px-4 py-2 text-xs font-semibold text-[var(--accent-plum)] transition hover:border-[var(--accent-plum)]"
+                  >
+                    费曼自述检验（压力测试） <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               </div>
             </div>

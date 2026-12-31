@@ -34,6 +34,7 @@ export default defineConfig({
           if (id.includes('/src/data/resonanceReadings')) return 'data-resonance-readings';
           if (id.includes('/src/data/classicReadings')) return 'data-readings';
           if (id.includes('/src/data/gamesData')) return 'data-games';
+          if (id.includes('/src/data/v5StudioData')) return 'data-v5';
         },
       },
     },

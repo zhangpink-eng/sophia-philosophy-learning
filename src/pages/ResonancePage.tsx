@@ -34,7 +34,16 @@ import { CulturalDecoderViewer } from '../components/resonance/CulturalDecoderVi
 import { ArtworkPreviewModal } from '../components/resonance/ArtworkPreviewModal';
 import { RichPhilosophyText } from '../components/reading/RichPhilosophyText';
 
-const DOMAIN_ORDER: CulturalDomain[] = ['literature', 'art', 'history', 'science', 'religion'];
+const DOMAIN_ORDER: CulturalDomain[] = [
+  'literature',
+  'art',
+  'history',
+  'politics',
+  'economy',
+  'geography',
+  'science',
+  'religion',
+];
 
 type ResonanceTab = 'decoders' | 'pathways' | 'timeline' | 'tracks';
 
@@ -83,11 +92,11 @@ export const ResonancePage: React.FC = () => {
 
         <div className="mt-6 flex flex-wrap gap-2 text-xs">
           {[
-            '9 篇交互式跨界解码',
+            '11 篇交互式跨界解码',
             '6 条跨时代母题路线',
-            '8 部内置跨界原典细读',
+            '10 部内置跨界原典细读',
             `${ARTWORKS_CATALOG.length} 件艺术与声乐可预览`,
-            '8 时代六轨共振轴',
+            '8 域共振（含政/经/地按需嵌入）',
           ].map((pill) => (
             <span
               key={pill}
@@ -101,9 +110,9 @@ export const ResonancePage: React.FC = () => {
         {/* Mode Tabs */}
         <div className="mt-7 flex flex-wrap gap-2 border-t border-[var(--border-color)] pt-5">
           {[
-            { id: 'decoders' as const, label: '跨界哲学解码', sub: '9 篇深度专题', icon: Layers },
+            { id: 'decoders' as const, label: '跨界哲学解码', sub: '11 篇深度专题', icon: Layers },
             { id: 'pathways' as const, label: '母题探险路线', sub: '6 条跨界主线', icon: RouteIcon },
-            { id: 'timeline' as const, label: '六轨文明共振轴', sub: '哲·文·艺·史·科·宗', icon: Compass },
+            { id: 'timeline' as const, label: '文明共振轴', sub: '哲·文·艺·史·政经地', icon: Compass },
             { id: 'tracks' as const, label: '五域演进长卷', sub: '2,600 年长线', icon: ScrollText },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -424,7 +433,7 @@ export const ResonancePage: React.FC = () => {
                     : 'border border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)]'
                 }`}
               >
-                全部五域
+                全部八域
               </button>
               {DOMAIN_ORDER.map((d) => {
                 const meta = CULTURAL_DOMAIN_META[d];
@@ -457,8 +466,8 @@ export const ResonancePage: React.FC = () => {
               const pack = ERA_CULTURAL_RESONANCE[era.id];
               const echoes = pack
                 ? timelineDomain === 'all'
-                  ? DOMAIN_ORDER.flatMap((d) => pack[d])
-                  : pack[timelineDomain]
+                  ? DOMAIN_ORDER.flatMap((d) => pack[d] ?? [])
+                  : (pack[timelineDomain] ?? [])
                 : [];
               return (
                 <div key={era.id} className="card-editorial rounded-3xl p-5 sm:p-7">

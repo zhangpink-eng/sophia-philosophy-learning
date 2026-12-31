@@ -65,7 +65,7 @@ export const Navbar: React.FC = () => {
               爱智之径
             </div>
             <div className="text-[10px] tracking-[0.14em] text-[var(--text-muted)] uppercase">
-              Sophia · V5.0
+              Sophia · V5.5
             </div>
           </div>
         </Link>

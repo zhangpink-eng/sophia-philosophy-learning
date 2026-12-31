@@ -1,15 +1,41 @@
-import React from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Clock, FlaskConical } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Clock, FlaskConical, ShieldAlert } from 'lucide-react';
 import { EXPERIMENT_MAP, THOUGHT_EXPERIMENTS } from '../data/experiments';
+import { ARGUMENT_SANDBOX_CASES } from '../data/argumentSandbox';
 import { PHILOSOPHER_MAP } from '../data/philosophers';
 import { useStudy } from '../context/StudyContext';
 import { ExperimentRunner } from '../components/experiments/ExperimentRunner';
+import { ArgumentSandbox } from '../components/experiments/ArgumentSandbox';
 import { RichPhilosophyText } from '../components/reading/RichPhilosophyText';
 
-export const ExperimentsPage: React.FC = () => {
+interface ExperimentsPageProps {
+  defaultMode?: 'experiments' | 'sandbox';
+}
+
+export const ExperimentsPage: React.FC<ExperimentsPageProps> = ({ defaultMode = 'experiments' }) => {
   const { expId } = useParams<{ expId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { experimentResults } = useStudy();
+
+  const paramMode = searchParams.get('mode');
+  const resolvedInitial: 'experiments' | 'sandbox' =
+    paramMode === 'sandbox' ? 'sandbox' : paramMode === 'experiments' ? 'experiments' : defaultMode;
+  const [mode, setMode] = useState<'experiments' | 'sandbox'>(resolvedInitial);
+
+  useEffect(() => {
+    const m = searchParams.get('mode');
+    if (m === 'sandbox' || m === 'experiments') {
+      setMode(m);
+    } else {
+      setMode(defaultMode);
+    }
+  }, [defaultMode, searchParams]);
+
+  const switchMode = (next: 'experiments' | 'sandbox') => {
+    setMode(next);
+    setSearchParams(next === 'sandbox' ? { mode: 'sandbox' } : {}, { replace: true });
+  };
 
   if (expId) {
     const exp = EXPERIMENT_MAP[expId];
@@ -77,18 +103,50 @@ export const ExperimentsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-      <div>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-terracotta)]">
-          <FlaskConical className="h-4 w-4" /> Thought Experiment Lab
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-terracotta)]">
+            <FlaskConical className="h-4 w-4" /> Thought Lab & Argument Sandbox · V5.5
+          </div>
+          <h1 className="font-serif-editorial mt-1.5 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
+            {mode === 'sandbox' ? '交互式哲学论证拆弹沙盒' : '交互式思想实验工坊（10 场）'}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
+            {mode === 'sandbox'
+              ? '抽掉任意前提看结论如何多米诺级联崩塌，再注入后世哲学补丁观察抢救机制与新代价——把西方哲学的逻辑骨架变成可上手拆解的力学模型。'
+              : '思想实验是哲学的“大脑实验室”。在多步两难抉择与反例变体的压力测试中，看清你直觉背后隐藏着哪位哲学家的基因。'}
+          </p>
         </div>
-        <h1 className="font-serif-editorial mt-1.5 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-          交互式思想实验工坊（10 场）
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
-          思想实验是哲学的“大脑实验室”。在多步两难抉择与反例变体的压力测试中，看清你直觉背后隐藏着哪位哲学家的基因。
-        </p>
+
+        <div className="inline-flex rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 text-xs sm:text-sm">
+          <button
+            type="button"
+            onClick={() => switchMode('experiments')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition ${
+              mode === 'experiments'
+                ? 'bg-[var(--accent-terracotta)] text-white'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <FlaskConical className="h-4 w-4" /> 思想实验（{THOUGHT_EXPERIMENTS.length}）
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('sandbox')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition ${
+              mode === 'sandbox'
+                ? 'bg-[var(--accent-gold)] text-white'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <ShieldAlert className="h-4 w-4" /> 论证拆弹沙盒（{ARGUMENT_SANDBOX_CASES.length}）
+          </button>
+        </div>
       </div>
 
+      {mode === 'sandbox' ? (
+        <ArgumentSandbox />
+      ) : (
       <div className="grid gap-5 md:grid-cols-2">
         {THOUGHT_EXPERIMENTS.map((exp, idx) => {
           const record = experimentResults[exp.id];
@@ -143,6 +201,7 @@ export const ExperimentsPage: React.FC = () => {
           );
         })}
       </div>
+      )}
     </div>
   );
 };

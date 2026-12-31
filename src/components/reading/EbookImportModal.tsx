@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
@@ -18,6 +19,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { EbookConceptXray } from './EbookConceptXray';
 import type { ClassicReading, GlossaryTerm } from '../../types/philosophy';
 import { GLOSSARY_TERMS } from '../../data/glossary';
 import { isAiConfigured, loadAiConfig, type AiConfig } from '../../services/aiClient';
@@ -199,6 +201,7 @@ export const EbookImportModal: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
+  const [workbenchMode, setWorkbenchMode] = useState<'toc' | 'xray'>('toc');
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [editTitle, setEditTitle] = useState('');
   const [editAuthor, setEditAuthor] = useState('');
@@ -263,6 +266,7 @@ export const EbookImportModal: React.FC<Props> = ({
       const safeChapterIdx =
         remembered >= 0 && remembered < book.chapters.length ? remembered : 0;
       setActiveBookId(book.id);
+      setWorkbenchMode('toc');
       setActiveChapterIdx(safeChapterIdx);
       setEditTitle(book.title);
       setEditAuthor(book.author);
@@ -609,7 +613,7 @@ export const EbookImportModal: React.FC<Props> = ({
                   onClick={() => {
                     void persistBookMeta(editTitle, editAuthor);
                     setActiveBookId(null);
-                    setSelectedIndices([]);
+                    setSelectedBasket([]);
                     setLastSelectedIdx(null);
                     setError(null);
                   }}
@@ -643,6 +647,32 @@ export const EbookImportModal: React.FC<Props> = ({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              {activeBook && (
+                <div className="inline-flex rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setWorkbenchMode('toc')}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                      workbenchMode === 'toc'
+                        ? 'bg-[var(--text-primary)] text-[var(--bg-page)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <BookOpen className="h-3 w-3" /> 目录选段
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWorkbenchMode('xray')}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                      workbenchMode === 'xray'
+                        ? 'bg-[var(--accent-gold)] text-white'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Activity className="h-3 w-3" /> 概念 X 光机
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
@@ -815,8 +845,32 @@ export const EbookImportModal: React.FC<Props> = ({
               </div>
             </div>
           ) : (
-            /* Workbench View: Left TOC/Search + Right Paragraph Selection */
+            /* Workbench View: TOC/Search OR Concept X-Ray */
             <>
+              {workbenchMode === 'xray' ? (
+                <EbookConceptXray
+                  book={activeBook}
+                  onAddParagraphs={(items) => {
+                    setSelectedBasket((prev) => {
+                      const next = [...prev];
+                      for (const item of items) {
+                        if (
+                          !next.some(
+                            (s) =>
+                              s.chapterIdx === item.chapterIdx && s.paraIdx === item.paraIdx,
+                          )
+                        ) {
+                          next.push(item);
+                        }
+                      }
+                      return next;
+                    });
+                    if (items.length === 1) {
+                      switchChapter(items[0].chapterIdx);
+                    }
+                  }}
+                />
+              ) : (
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
                 {/* Left Sidebar: Metadata + Full-book Search + Chapter TOC */}
                 <aside className="flex max-h-56 shrink-0 flex-col border-b border-[var(--border-color)] bg-[var(--bg-subtle)]/35 md:max-h-none md:w-72 md:border-r md:border-b-0 lg:w-80">
@@ -1086,6 +1140,7 @@ export const EbookImportModal: React.FC<Props> = ({
                   </div>
                 </main>
               </div>
+              )}
 
               {/* Bottom Action Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3 sm:px-6">

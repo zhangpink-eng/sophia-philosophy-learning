@@ -20,6 +20,7 @@ import { EXPERIMENT_MAP } from '../../data/experiments';
 import { CLASSIC_READING_MAP } from '../../data/classicReadings';
 import { RichPhilosophyText } from '../reading/RichPhilosophyText';
 import { ArtworkPreviewModal } from './ArtworkPreviewModal';
+import { GeoMigrationMap } from './GeoMigrationMap';
 
 interface CulturalDecoderViewerProps {
   decoder: CulturalDecoderCase;
@@ -87,6 +88,11 @@ export const CulturalDecoderViewer: React.FC<CulturalDecoderViewerProps> = ({ de
           <RichPhilosophyText text={decoder.overview} />
         </p>
       </div>
+
+      {/* Interactive Mediterranean-European-Atlantic Migration Map */}
+      {decoder.id === 'geo-philosophy-migration' && (
+        <GeoMigrationMap activeLayerIdx={layerIdx} onSelectLayer={setLayerIdx} />
+      )}
 
       {/* Interactive Layer Switcher */}
       <div className="space-y-4">

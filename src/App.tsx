@@ -55,10 +55,10 @@ const Footer: React.FC = () => (
   <footer className="border-t border-[var(--border-color)] py-10 text-center text-xs text-[var(--text-muted)]">
     <div className="mx-auto max-w-6xl space-y-1.5 px-4">
       <div className="font-serif-editorial text-sm font-semibold text-[var(--text-secondary)]">
-        爱智之径 · Sophia — 西方哲学史交互学习系统 V5.0 思辨书房版
+        爱智之径 · Sophia — 西方哲学史交互学习系统 V5.5
       </div>
       <p>
-        8 大历史时代 · 49 位哲学家 · 经典细读室（20 篇 + 整本电子书研读）· 文明共振馆（文/艺/史/科/宗 + 母题路线）· 思辨书房（坐标雷达/费曼压力测试/当代透镜/藏书票）
+        8 大时代 · 49 位哲学家 · 论证拆弹沙盒（8 场）· 经典细读室（22 篇 + 概念 X 光电子书工作台）· 文明共振馆（文/艺/史/政/经/地/科/宗 + 迁徙星图）
       </p>
       <p>纯前端离线可用 · Flow Music 场景配乐与自然人声朗读 · 端到端加密跨端云同步 · 与《道枢》东西方双璧互鉴 · 按 ⌘K 随时检索</p>
     </div>
@@ -87,6 +87,7 @@ export const App: React.FC = () => {
                 <Route path="/compare" element={<ComparePage />} />
                 <Route path="/experiments" element={<ExperimentsPage />} />
                 <Route path="/experiments/:expId" element={<ExperimentsPage />} />
+                <Route path="/sandbox" element={<ExperimentsPage defaultMode="sandbox" />} />
                 <Route path="/glossary" element={<GlossaryPage />} />
                 <Route path="/review" element={<ReviewPage />} />
                 <Route path="/agora" element={<AgoraPage />} />

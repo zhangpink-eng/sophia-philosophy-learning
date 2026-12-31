@@ -935,4 +935,232 @@ export const RESONANCE_READINGS: ClassicReading[] = [
       },
     ],
   },
+  {
+    id: 'res-prince-machiavelli',
+    title: '君主论：政治现实主义、德性与命运',
+    workTitle: '《君主论》第 15、18、25 章选读',
+    originalWorkTitle: 'Il Principe (1513)',
+    philosopherId: 'hobbes',
+    authorName: '尼科洛·马基雅维利',
+    eraId: 'early-modern',
+    period: '1513 年',
+    difficulty: '进阶',
+    estimatedMinutes: 14,
+    originalLang: '意大利语',
+    copyrightMode: 'public-domain',
+    category: 'resonance',
+    resonanceDomain: 'politics',
+    sourceEchoKey: 'politics::马基雅维利《君主论》与主权国家诞生',
+    relatedDecoderId: 'pol-econ-justice',
+    intro:
+      '现代政治哲学的冷峻破晓。马基雅维利撕碎中世纪“君主应如圣徒”的道德童话，首次把政治视作独立于私德的权力与秩序技艺——迫使后世从霍布斯到罗尔斯正面回应“人性的真实与制度防恶”。',
+    readingTips: '留意他口中的 virtù 并非温和善良的“美德”，而是驾驭混乱危机、对抗无常命运（fortuna）的果敢政治能力。',
+    philosophyAnchor: {
+      thinkerId: 'hobbes',
+      thinkerName: '托马斯·霍布斯',
+      work: '《利维坦》第十三 & 十七章',
+      quote: '没有利剑守护的契约不过是一纸空文，根本无力保卫任何人免遭恐惧。',
+      bridgeNote: '马基雅维利看穿了政治秩序不能仅靠祈愿道德；一百多年后霍布斯把这种现实主义冷静进一步系统化为现代国家主权理论。',
+    },
+    passages: [
+      {
+        id: 'pri-1',
+        marker: 'Ch. XV',
+        heading: '直面“实际如何”：告别只存在于书中的理想国',
+        chinese:
+          '我的意图在于写出对理解此事者真正有用的东西，因此我觉得遵循事物的“实际真相”而非关于它的幻想更为恰当。许多人曾凭空设想出历史上从未见过的共和国与君主国；然而“人们实际如何生活”与“人们应当如何生活”之间相距如此遥远，若谁抛弃眼前的事实去追求应然，只会加速自己的毁灭。',
+        original: '…andare drieto alla verità effettuale della cosa, che alla imaginazione di essa.',
+        originalLang: '意大利语',
+        keySentence: '遵循事物的“实际真相”而非关于它的幻想更为恰当。',
+        logicBreakdown: {
+          premise: '古典政治哲学常把最高政治目标锚定在理想化的人性美德之上。',
+          inference: '若在充满欺诈与野心的真实世界里单方面奉行圣人准则，反而会让共同体倾覆。',
+          conclusion: '政治判断必须率先立足于冷峻的现实真相（verità effettuale），而非空洞的道德自恋。',
+        },
+        keyWords: [
+          {
+            word: '实际真相',
+            original: 'verità effettuale',
+            nuance: '标志政治学与伦理学的近代分家，比“实然/应然”之分早了两百余年。',
+          },
+        ],
+        hiddenTarget: '直接对峙柏拉图《理想国》与中世纪“君王镜鉴”类道德劝诫书。',
+        microCheck: {
+          question: '马基雅维利强调“实际真相”，意在说明什么？',
+          options: [
+            {
+              label: '政治理论不能脱离人性弱点与真实权力约束，否则会酿成灾难',
+              isCorrect: true,
+              explanation: '他并非纯粹嗜恶，而是警惕天真的道德表演在乱世中摧毁公共秩序。',
+            },
+            {
+              label: '只要喜欢，任何人都应该在日常生活中诈骗亲友',
+              isCorrect: false,
+              explanation: '马基雅维利讨论的是城邦存亡与公共秩序边界，而非私人生活纵欲。',
+            },
+          ],
+        },
+      },
+      {
+        id: 'pri-2',
+        marker: 'Ch. XVIII',
+        heading: '狮与狐的隐喻：法律之外的秩序博弈',
+        chinese:
+          '有两种斗争方式：一种诉诸法律，另一种诉诸武力。前者属于人类，后者属于野兽；但既然前者常常不足以济事，君主就必须懂得如何同时扮演狮子与狐狸——因为狮子无法防备陷阱，而狐狸无法抵御豺狼。因此，必须成为狐狸以识破陷阱，并成为狮子以震慑豺狼。',
+        original: 'Bisogna adunque essere golpe a conoscere e’ lacci, e lione a sbigottire e’ lupi.',
+        originalLang: '意大利语',
+        keySentence: '必须成为狐狸以识破陷阱，并成为狮子以震慑豺狼。',
+        logicBreakdown: {
+          premise: '纯粹依赖道义规则难以制伏不守规则的野心家与外部侵略。',
+          inference: '守护秩序需要兼备威慑力量（狮）与敏锐审势（狐）。',
+          conclusion: '政治责任要求领导者在理想规则失效的边缘具备清醒的战略现实感。',
+        },
+        keyWords: [
+          {
+            word: '政治能力 / 德性',
+            original: 'virtù',
+            nuance: '词根源自拉丁语“男子气概/力量”，指面对危机时的胆魄、判断力与韧性，而非温顺顺从。',
+          },
+        ],
+        hiddenTarget: '撕开了传统伦理把“诚实无谋”等同于“政治合格”的虚伪幻象。',
+      },
+      {
+        id: 'pri-3',
+        marker: 'Ch. XXV',
+        heading: '命运如洪流：筑堤与审时度势',
+        chinese:
+          '命运（Fortuna）就像一条暴虐的河流：一旦泛滥，就会淹没平原、连根拔起树木与房屋；但人在风平浪静之时，并非不能预先修筑堤坝与沟渠，让洪水来年即便来临也不致彻底失控。因此我判断：命运主宰我们行动的一半，而将另一半——或略少于一半——交给我们自己的能力去引导。',
+        original: '…la fortuna sia arbitra della metà delle azioni nostre, ma che ancora lei ne lasci governare l’altra metà…',
+        originalLang: '意大利语',
+        keySentence: '命运主宰我们行动的一半，而将另一半交给我们自己的能力去引导。',
+        logicBreakdown: {
+          premise: '历史上充满了不可预测的偶然危机与时代浪潮。',
+          inference: '既不能傲慢幻想完全掌控未来，也不能消极宿命地放弃事先准备。',
+          conclusion: '真正成熟的主体能动性，在于平日筑堤防患、危机来临时果断应变。',
+        },
+        keyWords: [
+          {
+            word: '命运女神',
+            original: 'Fortuna',
+            nuance: '既代表冷酷无常的外部机遇与危机，也映照人类在偶然性面前的有限自由。',
+          },
+        ],
+        hiddenTarget: '反击中世纪将一切成败归结为天意注定的消极宿命论，宣告文艺复兴“人能塑造命运”的觉醒。',
+      },
+    ],
+  },
+  {
+    id: 'res-wealth-of-nations',
+    title: '道德情操与国富论：同情、分工与看不见的手',
+    workTitle: '《道德情操论》×《国富论》对读',
+    originalWorkTitle: 'Theory of Moral Sentiments (1759) & Wealth of Nations (1776)',
+    philosopherId: 'hume',
+    authorName: '亚当·斯密',
+    eraId: 'enlightenment-idealism',
+    period: '1759 / 1776 年',
+    difficulty: '入门',
+    estimatedMinutes: 14,
+    originalLang: '英语',
+    copyrightMode: 'public-domain',
+    category: 'resonance',
+    resonanceDomain: 'economy',
+    sourceEchoKey: 'economy::亚当·斯密《道德情操论》与《国富论》',
+    relatedDecoderId: 'pol-econ-justice',
+    intro:
+      '西方思想史最常被断章取义的一对经典。把亚当·斯密只读成“自私万岁”是巨大误解：他首先是道德哲学教授，把市场分工的“看不见的手”建立在人类天生的“同情共感”与“公正旁观者”地基之上。',
+    readingTips: '对照着读第 1 段（同情）与第 2 段（自利交换），体会“市场机制需要信任与公平护栏，而非鼓励冷血”的深意。',
+    philosophyAnchor: {
+      thinkerId: 'hume',
+      thinkerName: '大卫·休谟',
+      work: '《人性论》第三卷',
+      quote: '理性应当并且只能是情感的奴隶；同情之心让我们能够分享他人的喜乐与痛楚。',
+      bridgeNote: '休谟是斯密最亲密的思想挚友；斯密把休谟的“同情伦理”推进为“公正旁观者”，又将商业交换的互利机制写进现代经济学开山之作。',
+    },
+    passages: [
+      {
+        id: 'smi-1',
+        marker: '道德情操论 I.1',
+        heading: '无论人看起来多自私，天性中仍有同情共感',
+        chinese:
+          '无论人们认为人是如何自私，在他的天性中显然仍存在某些原则，使他关心他人的命运，并把他们的幸福视为自己所必需，尽管他从中除了看到他人快乐之外一无所得。怜悯与同情，就是这类情感最显著的例证——它并不局限于少数贤人，即便最粗鲁的恶棍也不会彻底丧失。',
+        original: 'How selfish soever man may be supposed, there are evidently some principles in his nature, which interest him in the fortune of others…',
+        originalLang: '英语',
+        keySentence: '在他的天性中显然仍存在某些原则，使他关心他人的命运。',
+        logicBreakdown: {
+          premise: '极端自私假设无法解释人类日常的怜悯、公愤与诚实守信。',
+          inference: '我们通过想象置身对方处境（同情共感），在内心养出一位衡量是非的“公正旁观者”。',
+          conclusion: '良知与公共道德是正常社会与长期市场信任得以运转的隐形地基。',
+        },
+        keyWords: [
+          {
+            word: '同情 / 共感',
+            original: 'sympathy',
+            nuance: '斯密笔下指“换位想象他者处境的情感共鸣机制”，远不止居高临下的施舍怜悯。',
+          },
+        ],
+        hiddenTarget: '直接反击霍布斯与曼德维尔“人类纯粹只受赤裸私利与恐惧驱动”的狭隘人性观。',
+      },
+      {
+        id: 'smi-2',
+        marker: '国富论 I.2',
+        heading: '屠夫、酿酒师与烘焙师：陌生人如何大规模协作',
+        chinese:
+          '我们每天得以享用晚餐，并非出于屠夫、酿酒师或烘焙师的仁慈，而是因为他们顾及自身的利益。我们诉诸的不是他们的人道之心，而是他们的自爱；我们从不向他们倾诉自己的急需，而是向他们说明这样做对他们自己有什么好处。',
+        original: 'It is not from the benevolence of the butcher, the brewer, or the baker, that we expect our dinner, but from their regard to their own interest.',
+        originalLang: '英语',
+        keySentence: '我们每天得以享用晚餐，并非出于屠夫、酿酒师或烘焙师的仁慈。',
+        logicBreakdown: {
+          premise: '熟人小社区可以靠亲情与仁慈分配食物，但百万人的现代大城市做不到。',
+          inference: '自愿交易与精细分工让无数素不相识的人在无需彼此相爱的情况下高效协作。',
+          conclusion: '规则健全的市场交换是拓展大规模合作、摆脱匮乏的强大文明引擎。',
+        },
+        keyWords: [
+          {
+            word: '自爱 / 审慎利益',
+            original: 'self-love / regard to own interest',
+            nuance: '不同于损人利己的贪婪（selfishness），而是受公平规则与名誉约束的理性照顾自身。',
+          },
+        ],
+        hiddenTarget: '回应重商主义特权垄断：唯有平等自由的交易而非皇家特许权才能普遍增进国民富裕。',
+        microCheck: {
+          question: '把《道德情操论》与《国富论》合读，最关键的防误读结论是？',
+          options: [
+            {
+              label: '市场互利机制必须建立在正义规则、信任与“公正旁观者”的道德底线之上',
+              isCorrect: true,
+              explanation: '斯密从未主张弱肉强食的丛林资本主义；他强烈反对特权垄断与欺诈剥削。',
+            },
+            {
+              label: '斯密晚年彻底否定了同情心，认为撒谎骗人越狠越好',
+              isCorrect: false,
+              explanation: '恰恰相反，斯密在《国富论》出版后依然多次亲自修订《道德情操论》直至临终。',
+            },
+          ],
+        },
+      },
+      {
+        id: 'smi-3',
+        marker: '国富论 IV.2',
+        heading: '看不见的手与分工的阴暗面警示',
+        chinese:
+          '斯密一方面指出，个人在平等法治下追求自身合理收益时，往往像被一只“看不见的手”引导去促进原本并非他本意的公共繁荣；然而他紧接着在卷五同样清醒地警示：极度细碎的流水线分工可能让工人一辈子只重复一两道简单动作，若无公共教育补位，心智将变得麻木迟钝——这恰恰呼应了后来马克思[[alienation|异化]]批判的源头。',
+        original: '…he is in this, as in many other cases, led by an invisible hand to promote an end which was no part of his intention.',
+        originalLang: '英语',
+        keySentence: '极度细碎的流水线分工可能让工人心智变得麻木迟钝。',
+        logicBreakdown: {
+          premise: '自发协调的市场价格能汇聚无数分散者的信息与需求，效率远胜僵化命令。',
+          inference: '但市场本身不会自动解决极度分工导致的教育匮乏、垄断寻租与人的片面化。',
+          conclusion: '自由市场与公正制度、公共教育之间不是非此即彼，而是必须彼此制衡。',
+        },
+        keyWords: [
+          {
+            word: '看不见的手',
+            original: 'invisible hand',
+            nuance: '斯密全集里其实仅出现过三次，更多形容“分散理性互动产生的非预期秩序”，而非万能神话。',
+          },
+        ],
+        hiddenTarget: '同时击穿两种极端教条：既批判盲目计划垄断，也警惕把市场神化为无需伦理与法治的万能神祇。',
+      },
+    ],
+  },
 ];

@@ -35,6 +35,7 @@ export default defineConfig({
           if (id.includes('/src/data/classicReadings')) return 'data-readings';
           if (id.includes('/src/data/gamesData')) return 'data-games';
           if (id.includes('/src/data/v5StudioData')) return 'data-v5';
+          if (id.includes('/src/data/argumentSandbox')) return 'data-sandbox';
         },
       },
     },

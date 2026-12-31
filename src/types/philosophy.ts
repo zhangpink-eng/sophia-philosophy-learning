@@ -105,7 +105,15 @@ export interface QuizQuestion {
   takeaway: string;
 }
 
-export type CulturalDomain = 'literature' | 'art' | 'history' | 'science' | 'religion';
+export type CulturalDomain =
+  | 'literature'
+  | 'art'
+  | 'history'
+  | 'politics'
+  | 'economy'
+  | 'geography'
+  | 'science'
+  | 'religion';
 
 export interface CulturalEcho {
   domain: CulturalDomain;
@@ -127,8 +135,52 @@ export interface EraCulturalPack {
   literature: CulturalEcho[];
   art: CulturalEcho[];
   history: CulturalEcho[];
+  politics?: CulturalEcho[];
+  economy?: CulturalEcho[];
+  geography?: CulturalEcho[];
   science: CulturalEcho[];
   religion: CulturalEcho[];
+}
+
+export type SandboxNodeKind = 'premise' | 'assumption' | 'inference' | 'conclusion';
+
+export interface SandboxNode {
+  id: string;
+  kind: SandboxNodeKind;
+  label: string;
+  summary: string;
+  detail: string;
+  attackTitle?: string;
+  attackDetail?: string;
+  attackBy?: string;
+  requires?: string[];
+  x: number;
+  y: number;
+}
+
+export interface SandboxPatch {
+  id: string;
+  targetNodeId: string;
+  philosopherId: string;
+  philosopherName: string;
+  label: string;
+  replacementText: string;
+  restores: string;
+  tradeoff: string;
+}
+
+export interface ArgumentSandboxCase {
+  id: string;
+  title: string;
+  thinkerId: string;
+  thinkerName: string;
+  work: string;
+  eraLabel: string;
+  difficulty: '入门' | '进阶' | '硬核';
+  coreQuestion: string;
+  nodes: SandboxNode[];
+  patches: SandboxPatch[];
+  minimalCounterexampleHint: string;
 }
 
 export interface DomainEvolutionStage {

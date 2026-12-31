@@ -34,10 +34,59 @@ export const CULTURAL_DOMAIN_META: Record<
     color: 'var(--accent-gold)',
     bg: 'color-mix(in srgb, var(--accent-gold) 13%, var(--bg-surface))',
   },
+  politics: {
+    label: '政治制度',
+    short: '政治',
+    color: '#9A342B',
+    bg: 'color-mix(in srgb, #9A342B 11%, var(--bg-surface))',
+  },
+  economy: {
+    label: '经济秩序',
+    short: '经济',
+    color: '#8C6226',
+    bg: 'color-mix(in srgb, #8C6226 12%, var(--bg-surface))',
+  },
+  geography: {
+    label: '地理空间',
+    short: '地理',
+    color: '#2F6C6E',
+    bg: 'color-mix(in srgb, #2F6C6E 11%, var(--bg-surface))',
+  },
 };
 
 export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
   'ancient-greek': {
+    politics: [
+      {
+        domain: 'politics',
+        title: '雅典陶片放逐法与城邦法权',
+        creatorOrYear: '前 5 世纪',
+        connection: '公民每年投票放逐最可能独裁的强人，把“防范权力垄断”变成制度实践，直接催生柏拉图与亚里士多德的政体分类。',
+        philosophyToCulture: '推动政治哲学围绕“哲学王 vs 法治宪政”展开了两千多年的制度设计辩论。',
+        cultureToPhilosophy: '亲历民粹放逐与陪审团误判，使古希腊哲学始终追问：多数人的意志是否自动等于正义？',
+        relatedPhilosopherIds: ['socrates', 'plato', 'aristotle'],
+      },
+    ],
+    economy: [
+      {
+        domain: 'economy',
+        title: '城邦铸币普及与自然经济批判',
+        creatorOrYear: '亚里士多德《政治学》· 前 4 世纪',
+        connection: '当货币开始“用钱生钱”脱离实用物品交换，亚里士多德敏锐警告人类将手段错认作人生目的。',
+        philosophyToCulture: '首次区分“使用价值”与“交换价值”，深刻启发两千年后的马克思商品拜物教批判。',
+        relatedPhilosopherIds: ['aristotle', 'marx'],
+      },
+    ],
+    geography: [
+      {
+        domain: 'geography',
+        title: '爱琴海岛屿港湾与自然哲学诞生',
+        creatorOrYear: '米利都 / 爱利亚 · 前 6 世纪',
+        connection: '碎片化海岸与跨海贸易让小亚细亚商港汇集埃及几何、巴比伦星历与多元习俗，打破单一神权垄断。',
+        cultureToPhilosophy: '没有大河帝国的统一官僚压制，城邦彼此争鸣，使自由追问自然本原（Logos）成为可能。',
+        relatedPhilosopherIds: ['thales', 'heraclitus', 'parmenides'],
+      },
+    ],
     literature: [
       {
         domain: 'literature',
@@ -161,6 +210,15 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
     ],
   },
   'hellenistic-roman': {
+    geography: [
+      {
+        domain: 'geography',
+        title: '亚历山大港与地中海世界公民走廊',
+        creatorOrYear: '前 3 世纪 – 公元 4 世纪',
+        connection: '亚历山大图书馆汇集希腊、埃及与东方典籍；地理版图的剧烈扩张打破城邦狭隘归属感，孕育“世界公民”与普世伦理。',
+        relatedPhilosopherIds: ['epicurus', 'epictetus', 'plotinus'],
+      },
+    ],
     literature: [
       {
         domain: 'literature',
@@ -278,6 +336,16 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
     ],
   },
   medieval: {
+    geography: [
+      {
+        domain: 'geography',
+        title: '巴格达智慧宫—托莱多译介走廊',
+        creatorOrYear: '9 – 13 世纪',
+        connection: '亚里士多德全集并非直线留在西欧，而是先在巴格达被译成阿拉伯语精注，再经西班牙托莱多回译拉丁语，引爆经院哲学大综合。',
+        cultureToPhilosophy: '没有这场横跨欧亚非的百年翻译迁徙，便没有阿奎那《神学大全》与现代大学的理性觉醒。',
+        relatedPhilosopherIds: ['aristotle', 'aquinas', 'ockham'],
+      },
+    ],
     literature: [
       {
         domain: 'literature',
@@ -409,6 +477,36 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
     ],
   },
   'early-modern': {
+    politics: [
+      {
+        domain: 'politics',
+        title: '马基雅维利《君主论》与主权国家诞生',
+        creatorOrYear: '1513 年',
+        connection: '彻底将政治现实从神学与古典美德教科书中剥离，直面“如何保住秩序与国家”，为霍布斯与现代国家理论打开闸门。',
+        cultureToPhilosophy: '迫使近代政治哲学停止空谈理想城邦，转而严肃计算利益、威慑、契约与制度防恶。',
+        relatedPhilosopherIds: ['hobbes', 'locke'],
+        relatedReadingId: 'res-prince-machiavelli',
+        recommendedChapter: '推荐精读：《君主论》第 15、18、25 章（德性、狮狐之策与命运）',
+      },
+    ],
+    economy: [
+      {
+        domain: 'economy',
+        title: '商业革命与洛克劳动产权论',
+        creatorOrYear: '17 世纪',
+        connection: '海外贸易与圈地争端逼问“私有财产凭什么正当？”洛克用“把自身劳动混入自然”重塑现代产权与有限政府根基。',
+        relatedPhilosopherIds: ['locke', 'hobbes'],
+      },
+    ],
+    geography: [
+      {
+        domain: 'geography',
+        title: '阿姆斯特丹港口：近代思想避难飞地',
+        creatorOrYear: '17 世纪',
+        connection: '相对宽容的海上商业共和国与自由印刷厂，先后庇护了笛卡尔、斯宾诺莎与流亡的洛克，成为启蒙思想的秘密孵化港。',
+        relatedPhilosopherIds: ['descartes', 'spinoza', 'locke'],
+      },
+    ],
     literature: [
       {
         domain: 'literature',
@@ -540,6 +638,26 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
     ],
   },
   'enlightenment-idealism': {
+    politics: [
+      {
+        domain: 'politics',
+        title: '三权分立与《人权宣言》宪政实验',
+        creatorOrYear: '1787 – 1789 年',
+        connection: '洛克分权、孟德斯鸠制衡与卢梭人民主权首次走出书斋，被铸入成文宪法与公民权利清单。',
+        relatedPhilosopherIds: ['rousseau', 'kant', 'locke'],
+      },
+    ],
+    economy: [
+      {
+        domain: 'economy',
+        title: '亚当·斯密《道德情操论》与《国富论》',
+        creatorOrYear: '1759 / 1776 年',
+        connection: '现代经济学之父同时是道德哲学教授——必须把“看不见的手”与“同情共感”合读，才能看懂市场秩序真正的伦理地基。',
+        relatedPhilosopherIds: ['hume', 'marx', 'mill'],
+        relatedReadingId: 'res-wealth-of-nations',
+        recommendedChapter: '推荐精读：《道德情操论》开篇“同情” × 《国富论》卷一分工与卷四看不见的手',
+      },
+    ],
     literature: [
       {
         domain: 'literature',
@@ -670,6 +788,15 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
     ],
   },
   'nineteenth-century': {
+    economy: [
+      {
+        domain: 'economy',
+        title: '工业资本扩张与《资本论》劳动异化',
+        creatorOrYear: '19 世纪中后期',
+        connection: '蒸汽工厂与全球殖民贸易让商品与资本飞速增殖，却催生残酷童工与精神异化，直接逼出马克思政治经济学批判。',
+        relatedPhilosopherIds: ['marx', 'mill'],
+      },
+    ],
     literature: [
       {
         domain: 'literature',
@@ -803,6 +930,33 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
     ],
   },
   'twentieth-contemporary': {
+    politics: [
+      {
+        domain: 'politics',
+        title: '战后福利国家与正义论大辩论',
+        creatorOrYear: '1945 – 1974 年',
+        connection: '大萧条与极权教训促使欧美重建社会安全网；罗尔斯与诺齐克由此展开“公平再分配 vs 最小国家权利”的世纪交锋。',
+        relatedPhilosopherIds: ['rawls', 'nozick', 'habermas'],
+      },
+    ],
+    economy: [
+      {
+        domain: 'economy',
+        title: '哈耶克自发秩序 × 凯恩斯与分配正义',
+        creatorOrYear: '20 世纪',
+        connection: '集中计划失灵与市场周期危机反复拉锯，使“价格信号承载的分散知识”与“社会公平底线”成为当代核心哲学难题。',
+        relatedPhilosopherIds: ['popper', 'rawls', 'nozick'],
+      },
+    ],
+    geography: [
+      {
+        domain: 'geography',
+        title: '二战中欧知识分子跨大西洋大流亡',
+        creatorOrYear: '1933 – 1945 年',
+        connection: '维也纳学派、法兰克福学派、阿伦特与爱因斯坦被迫渡海迁往美英，彻底改写 20 世纪英美分析哲学与公共理论版图。',
+        relatedPhilosopherIds: ['arendt', 'adorno', 'popper'],
+      },
+    ],
     literature: [
       {
         domain: 'literature',

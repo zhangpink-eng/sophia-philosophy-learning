@@ -1026,6 +1026,129 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     synthesisQuestion:
       '把这五段声乐动机依次试听一遍：哪一段的声音质感最接近你此刻对人生的感受？是修道院的宁静、巴赫的秩序、贝多芬的昂扬、瓦格纳的焦渴，还是勋伯格的清醒？',
   },
+  {
+    id: 'pol-econ-justice',
+    domain: 'economy',
+    title: '权力、市场与公平：四百年政经哲学交锋',
+    subtitle: '从《君主论》《国富论》到《资本论》与《正义论》',
+    eraLabel: '1513 年 – 1974 年',
+    hook: '为什么社会既害怕权力失控，又担忧市场撕裂？四百年政经哲学争论其实只围绕同一个核心难题。',
+    overview:
+      '政治与经济从来不是纯粹技术公式，每一次制度转型背后都有一场深刻的哲学赌注：马基雅维利与霍布斯先解决“如何止住乱世”，洛克与斯密释放“产权与分工协作”，马克思揭开“异化与剥削代价”，罗尔斯与诺齐克则围绕“公平底线还是绝对产权”展开世纪对决。',
+    compareIds: ['hobbes', 'marx', 'rawls'],
+    relatedReadingId: 'res-wealth-of-nations',
+    layers: [
+      {
+        id: 'pe-machiavelli',
+        sceneTitle: '01 · 1513 佛罗伦萨：政治脱离圣徒道德',
+        sceneDetail: '目睹意大利城邦在强邻夹击下四分五裂，马基雅维利直面“人们实际如何生活”，把政治确立为抗衡混乱的独立技艺。',
+        philosopherId: 'hobbes',
+        philosophicalLens: '现实主义主权与防恶制度',
+        analysis:
+          '马基雅维利与随后的霍布斯共同奠定近代政治现实主义底线：制度设计不能寄希望于每位掌权者都是圣人，必须先用法律、主权与[[social-contract|社会契约]]止住丛林互害。',
+        keyQuote: '没有利剑守护的契约不过是一纸空文。',
+      },
+      {
+        id: 'pe-locke',
+        sceneTitle: '02 · 1689 光荣革命：劳动产权与有限政府',
+        sceneDetail: '商业阶级崛起，人们开始追问：国王凭什么随意征税没收财产？洛克给出了“我流汗开垦的土地属于我”的现代答案。',
+        philosopherId: 'locke',
+        philosophicalLens: '自然权利与产权边界',
+        analysis:
+          '洛克把个体拥有自己身体与劳动的权利推演为不可侵犯的私有产权，并将政府降格为受市民委托的“守夜人”——从根本上开启了宪政限权时代。',
+      },
+      {
+        id: 'pe-smith',
+        sceneTitle: '03 · 1776 苏格兰启蒙：陌生人的分工协作',
+        sceneDetail: '道德哲学教授亚当·斯密发现，无需人人相爱，公平规则下的自愿交易就能把数百万陌生人的才能编织成繁荣网络。',
+        philosopherId: 'hume',
+        philosophicalLens: '同情伦理与自发协作',
+        analysis:
+          '与挚友休谟一样，斯密反对把人性简化为冷血算计：真正稳健的市场仰赖《道德情操论》中的同情与信任护栏，并须警惕极端分工带来的心智钝化。',
+      },
+      {
+        id: 'pe-marx',
+        sceneTitle: '04 · 19 世纪工厂车间：效率背后的异化账单',
+        sceneDetail: '蒸汽织机日夜轰鸣，财富飙升十倍，但工人每天劳作十四小时却日益沦为机器的活零件。',
+        philosopherId: 'marx',
+        philosophicalLens: '劳动异化与历史唯物主义',
+        analysis:
+          '马克思锋利揭示：看似“自由平等的雇佣契约”背后隐藏着生产资料的不对称占有；当劳动只剩糊口手段，[[alienation|异化]]就会吞噬人的创造尊严。',
+      },
+      {
+        id: 'pe-rawls-nozick',
+        sceneTitle: '05 · 1971 哈佛走廊：正义论 vs 最小国家',
+        sceneDetail: '同一栋楼里的两位同事罗尔斯与诺齐克，在战后福利国家巅峰期写下了影响至今的公平大辩论。',
+        philosopherId: 'rawls',
+        philosophicalLens: '无知之幕与差别原则',
+        analysis:
+          '罗尔斯邀请所有人蒙上[[veil-of-ignorance|无知之幕]]重新设计规则：唯有让最不利者也受益的不平等才算正当；而诺齐克反击强行再分配侵犯个体产权，这场张力至今仍在每一次税收与 AI 红利辩论中回响。',
+        relatedExperimentId: 'veil-of-ignorance',
+      },
+    ],
+    synthesisQuestion:
+      '如果让你为一个进入 AI 自动化时代的新城市起草宪章，你会如何平衡斯密的市场活力、马克思的异化警示与罗尔斯的公平底线？',
+  },
+  {
+    id: 'geo-philosophy-migration',
+    domain: 'geography',
+    title: '思想的地理迁徙：空间如何改写西方哲学史',
+    subtitle: '从爱琴海港湾、巴格达译介走廊到阿姆斯特丹与大西洋流亡',
+    eraLabel: '前 6 世纪 – 20 世纪',
+    hook: '西方哲学不是在密闭无窗的书房里自己长出来的——每一次伟大跃迁，几乎都发生在港口、译馆与避难所的交汇处。',
+    overview:
+      '地理与贸易路线悄悄决定了思想的命运：海岸碎片化让古希腊容得下百家争鸣，巴格达与托莱多替欧洲抢救了亚里士多德，阿姆斯特丹的宽容港湾庇护了近代理性先锋，而二战中欧知识分子的跨海大流亡，则彻底重塑了当代世界哲学格局。点击下方地图枢纽或切换镜头，纵览 2,600 年空间迁徙。',
+    compareIds: ['thales', 'aquinas', 'spinoza'],
+    layers: [
+      {
+        id: 'geo-aegean',
+        sceneTitle: '01 · 爱琴海港湾：米利都与雅典（前 6–4 世纪）',
+        sceneDetail: '小亚细亚商港汇集埃及几何测量与巴比伦天文表，多山多岛的城邦格局让不同律法与神明观念日日对撞。',
+        philosopherId: 'thales',
+        philosophicalLens: '多元碰撞催生理性（Logos）',
+        analysis:
+          '地理上的分散阻止了单一帝国大一统神权的彻底封锁；泰勒斯与苏格拉底正是站在航海贸易与公民广场的交汇点上，首次敢于跳过神话追问宇宙[[arche|本原]]与公共正义。',
+      },
+      {
+        id: 'geo-alexandria',
+        sceneTitle: '02 · 亚历山大港：帝国走廊与世界公民（前 3–公元 4 世纪）',
+        sceneDetail: '亚历山大东征后，埃及港都矗立起汇聚数十万卷抄本的图书馆，希腊语哲学首次与波斯、犹太和印度思潮正面相遇。',
+        philosopherId: 'plotinus',
+        philosophicalLens: '从城邦公民到宇宙静观',
+        analysis:
+          '城邦消失让人在庞大版图里显得渺小，但也打开了超越单一民族的“世界公民”视野，直接滋养了斯多葛派心灵自足与新柏拉图主义的太一静观。',
+      },
+      {
+        id: 'geo-baghdad-toledo',
+        sceneTitle: '03 · 巴格达智慧宫 → 托莱多译介走廊（9–13 世纪）',
+        sceneDetail: '当西欧陷入早中世纪文献散佚时，阿拉伯与犹太学者在巴格达精注亚里士多德，数百年后经西班牙托莱多译坊回流拉丁欧洲。',
+        philosopherId: 'aquinas',
+        philosophicalLens: '跨文明翻译引爆经院综合',
+        analysis:
+          '阿维森纳与阿威罗伊的评注如同思想火箭，瞬间点燃了巴黎与牛津大学课堂，逼出了阿奎那《神学大全》“理性与信仰双翼齐飞”的宏伟建筑。',
+      },
+      {
+        id: 'geo-amsterdam',
+        sceneTitle: '04 · 阿姆斯特丹：近代思想避难飞地（17 世纪）',
+        sceneDetail: '这座填海兴起的商业共和国拥有全欧洲最发达的匿名印刷厂与相对宽松的宗教宽容度。',
+        philosopherId: 'spinoza',
+        philosophicalLens: '宽容港口孕育启蒙星火',
+        analysis:
+          '笛卡尔在这里安心发表《方法谈》，斯宾诺莎在阁楼磨着镜片写出震撼时代的《伦理学》，流亡的洛克也在这里酝酿《政府论》与《论宗教宽容》。思想自由往往需要一块能遮风挡雨的真实地理坐标。',
+      },
+      {
+        id: 'geo-atlantic-exile',
+        sceneTitle: '05 · 维也纳 / 法兰克福 → 纽约：跨大西洋大流亡（1933–1945）',
+        sceneDetail: '纳粹铁蹄横扫欧陆，逻辑实证主义者、法兰克福批判学派、阿伦特与波普尔被迫渡海迁往美国、英国与新西兰。',
+        philosopherId: 'arendt',
+        philosophicalLens: '流亡创伤重塑当代哲学版图',
+        analysis:
+          '这场悲壮的地理大迁徙意外催化了 20 世纪最惊人的思想混血：分析哲学扎根英美高校，批判理论直面好莱坞[[culture-industry|文化工业]]，阿伦特则从无国籍流亡经验出发写下对极权与人权的传世警示。',
+      },
+    ],
+    synthesisQuestion:
+      '回顾这五个地理枢纽：今天的互联网与开源协作是否扮演了新的“阿姆斯特丹港口”？或者它反而正在制造新的看不见的边界？',
+  },
 ];
 
 export const CULTURAL_DECODER_MAP: Record<string, CulturalDecoderCase> = Object.fromEntries(

@@ -9,7 +9,16 @@ import { CulturalEchoCard } from '../components/resonance/CulturalEchoCard';
 import type { CulturalDomain } from '../types/philosophy';
 import { useStudy } from '../context/StudyContext';
 
-const DOMAIN_ORDER: CulturalDomain[] = ['literature', 'art', 'history', 'science', 'religion'];
+const DOMAIN_ORDER: CulturalDomain[] = [
+  'literature',
+  'art',
+  'history',
+  'politics',
+  'economy',
+  'geography',
+  'science',
+  'religion',
+];
 
 export const EraPage: React.FC = () => {
   const { eraId } = useParams<{ eraId: string }>();
@@ -33,10 +42,13 @@ export const EraPage: React.FC = () => {
   const prevEra = eraIdx > 0 ? ERAS[eraIdx - 1] : null;
   const nextEra = eraIdx < ERAS.length - 1 ? ERAS[eraIdx + 1] : null;
   const culturalPack = ERA_CULTURAL_RESONANCE[era.id];
+  const availableDomains = culturalPack
+    ? DOMAIN_ORDER.filter((d) => (culturalPack[d] ?? []).length > 0)
+    : [];
   const visibleEchoes = culturalPack
     ? domainFilter === 'all'
-      ? DOMAIN_ORDER.flatMap((d) => culturalPack[d])
-      : culturalPack[domainFilter]
+      ? availableDomains.flatMap((d) => culturalPack[d] ?? [])
+      : (culturalPack[domainFilter] ?? [])
     : [];
 
   return (
@@ -130,7 +142,7 @@ export const EraPage: React.FC = () => {
                     >
                       全部
                     </button>
-                    {DOMAIN_ORDER.map((d) => {
+                    {availableDomains.map((d) => {
                       const meta = CULTURAL_DOMAIN_META[d];
                       const active = domainFilter === d;
                       return (

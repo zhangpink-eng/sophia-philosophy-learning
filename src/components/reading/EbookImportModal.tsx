@@ -31,7 +31,12 @@ import {
 import {
   createOfflineCustomReading,
   generateCustomReadingWithAi,
+  type ReadableMode,
 } from '../../services/readingGenerator';
+import {
+  detectExcerptStyle,
+  sanitizeSourceExcerpt,
+} from '../../shared-core/readingTextTools';
 import {
   deleteEbook,
   listEbooks,
@@ -209,6 +214,8 @@ export const EbookImportModal: React.FC<Props> = ({
   const [selectedBasket, setSelectedBasket] = useState<SelectedPara[]>([]);
   const [lastSelectedIdx, setLastSelectedIdx] = useState<number | null>(null);
   const [passageCount, setPassageCount] = useState<3 | 4>(3);
+  const [cleanMarkers, setCleanMarkers] = useState(true);
+  const [readableMode, setReadableMode] = useState<ReadableMode>('auto');
   const [glossaryHighlight, setGlossaryHighlight] = useState(true);
   const [activeGlossaryTerm, setActiveGlossaryTerm] = useState<GlossaryTerm | null>(null);
   const [anchorStore, setAnchorStore] = useState<EbookAnchorStore>(() => loadAnchorStore());
@@ -382,8 +389,16 @@ export const EbookImportModal: React.FC<Props> = ({
 
   const selectedText = useMemo(() => {
     if (sortedBasket.length === 0) return '';
-    return sortedBasket.map((s) => s.text).join('\n\n');
-  }, [sortedBasket]);
+    return sortedBasket
+      .map((s) => (cleanMarkers ? sanitizeSourceExcerpt(s.text) : s.text))
+      .filter(Boolean)
+      .join('\n\n');
+  }, [cleanMarkers, sortedBasket]);
+
+  const excerptStyle = useMemo(
+    () => detectExcerptStyle(selectedText),
+    [selectedText],
+  );
 
   const selectedChars = selectedText.replace(/\s+/g, '').length;
 
@@ -532,6 +547,9 @@ export const EbookImportModal: React.FC<Props> = ({
           authorHint: author,
           pastedText: selectedText,
           passageCount,
+          cleanMarkers,
+          readableMode,
+          mergeToTargetCount: true,
         },
         ({ batchStart, batchEnd, total }) => {
           setAiProgress(
@@ -569,6 +587,7 @@ export const EbookImportModal: React.FC<Props> = ({
         title: topicLabel,
         authorName: author,
         rawText: selectedText,
+        cleanMarkers,
       });
       recordReadingAnchors(reading);
       onReadingCreated(reading);
@@ -1143,107 +1162,171 @@ export const EbookImportModal: React.FC<Props> = ({
               )}
 
               {/* Bottom Action Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3 sm:px-6">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    已选 {sortedBasket.length} 段
-                    {selectedChapterCount > 1 ? `（跨 ${selectedChapterCount} 章）` : ''}
-                    {' '}· 共 {selectedChars} 字
-                  </span>
-                  <span
-                    className="rounded-full px-2 py-0.5 text-[10px] font-medium"
-                    style={{
-                      backgroundColor:
-                        lengthStatus === 'good'
-                          ? 'color-mix(in srgb, var(--accent-sage) 15%, transparent)'
-                          : lengthStatus === 'long'
-                            ? 'color-mix(in srgb, var(--accent-terracotta) 14%, transparent)'
-                            : 'var(--bg-subtle)',
-                      color:
-                        lengthStatus === 'good'
-                          ? 'var(--accent-sage)'
-                          : lengthStatus === 'long'
-                            ? 'var(--accent-terracotta)'
-                            : 'var(--text-muted)',
-                    }}
-                  >
-                    {lengthStatus === 'good'
-                      ? '字数适中，适合深度拆解'
-                      : lengthStatus === 'long'
-                        ? '篇幅较长，AI 将自动分批（每批 2 段）逐段深解，最多支持 12 段'
-                        : '建议 300–2500 字效果最佳'}
-                  </span>
-                </div>
+              <div className="space-y-2.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3 sm:px-6">
+                {/* 净洗与易读精译模式控制行 */}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCleanMarkers((v) => !v)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium transition ${
+                        cleanMarkers
+                          ? 'border-[var(--accent-sage)]/50 bg-[color-mix(in_srgb,var(--accent-sage)_12%,transparent)] text-[var(--accent-sage)]'
+                          : 'border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-muted)]'
+                      }`}
+                      title="自动去除脚注角标 [1]/①/[^1]、页码夹注、注音与 Markdown 残留符号（对已上传旧书实时生效）"
+                    >
+                      {cleanMarkers ? '✓ 净洗标记' : '保留原标记'}
+                    </button>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={sortedBasket.length === 0}
-                    onClick={() =>
-                      void naturalAudio.speakText(
-                        '__ebook_sel__',
-                        selectedText.slice(0, 1200),
-                        'zh-CN',
-                      )
-                    }
-                    className="inline-flex items-center gap-1 rounded-xl border border-[var(--accent-sage)]/45 bg-[color-mix(in_srgb,var(--accent-sage)_10%,var(--bg-surface))] px-3 py-2 text-xs font-medium text-[var(--accent-sage)] transition hover:border-[var(--accent-sage)] disabled:opacity-45"
-                    title="使用右上角自然人声试听所选段落"
-                  >
-                    {narratingId === '__ebook_sel__' ? (
-                      <>
-                        <Square className="h-3 w-3" /> 停止朗读
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-3.5 w-3.5" /> 自然朗读所选
-                      </>
-                    )}
-                  </button>
-
-                  {/* Passage count picker */}
-                  <div className="inline-flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-0.5 text-[11px]">
-                    {([3, 4] as const).map((cnt) => (
-                      <button
-                        key={cnt}
-                        type="button"
-                        onClick={() => setPassageCount(cnt)}
-                        className={`rounded-lg px-2.5 py-1 font-medium transition ${
-                          passageCount === cnt
-                            ? 'bg-[var(--text-primary)] text-[var(--bg-page)]'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {cnt} 段
-                      </button>
-                    ))}
+                    <div className="inline-flex items-center rounded-full border border-[var(--border-color)] bg-[var(--bg-page)] p-0.5">
+                      {[
+                        { id: 'auto' as const, label: '智能精译' },
+                        { id: 'translate' as const, label: '易读精译' },
+                        { id: 'preserve' as const, label: '原字直读' },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setReadableMode(m.id)}
+                          className={`rounded-full px-2.5 py-0.5 font-medium transition ${
+                            readableMode === m.id
+                              ? 'bg-[var(--accent-gold)] text-white'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={sortedBasket.length === 0 || generatingAi}
-                    onClick={() => void handleGenerateOffline()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-ultramarine)]/50 bg-[color-mix(in_srgb,var(--accent-ultramarine)_10%,var(--bg-surface))] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ultramarine)] transition hover:bg-[var(--accent-ultramarine)] hover:text-white disabled:opacity-45"
-                  >
-                    <FileText className="h-3.5 w-3.5" /> 离线即时生成细读
-                  </button>
+                  {sortedBasket.length > 0 && (
+                    <span
+                      className="rounded-full px-2.5 py-0.5 font-medium"
+                      style={{
+                        backgroundColor: excerptStyle.needsReadableTranslation
+                          ? 'color-mix(in srgb, var(--accent-ultramarine) 12%, transparent)'
+                          : 'color-mix(in srgb, var(--accent-sage) 12%, transparent)',
+                        color: excerptStyle.needsReadableTranslation
+                          ? 'var(--accent-ultramarine)'
+                          : 'var(--accent-sage)',
+                      }}
+                    >
+                      {readableMode === 'translate' && !excerptStyle.needsReadableTranslation
+                        ? '已选易读精译 · AI 转流畅中文 + 保留净洗原文'
+                        : readableMode === 'preserve'
+                          ? '原字直读 · 主读区保留净洗选段原文'
+                          : excerptStyle.badgeLabel}
+                    </span>
+                  )}
+                </div>
 
-                  <button
-                    type="button"
-                    disabled={sortedBasket.length === 0 || generatingAi}
-                    onClick={() => void handleGenerateAi()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-gold)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-92 disabled:opacity-45"
-                  >
-                    {generatingAi ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
-                    )}
-                    {generatingAi
-                      ? (aiProgress ?? '正在生成四维精读…')
-                      : live
-                        ? 'AI 生成四维精读（BYOK）'
-                        : '配置 Key 并 AI 精读'}
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      已选 {sortedBasket.length} 段
+                      {selectedChapterCount > 1 ? `（跨 ${selectedChapterCount} 章）` : ''}
+                      {' '}· 共 {selectedChars} 字
+                    </span>
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                      style={{
+                        backgroundColor:
+                          lengthStatus === 'good'
+                            ? 'color-mix(in srgb, var(--accent-sage) 15%, transparent)'
+                            : lengthStatus === 'long'
+                              ? 'color-mix(in srgb, var(--accent-terracotta) 14%, transparent)'
+                              : 'var(--bg-subtle)',
+                        color:
+                          lengthStatus === 'good'
+                            ? 'var(--accent-sage)'
+                            : lengthStatus === 'long'
+                              ? 'var(--accent-terracotta)'
+                              : 'var(--text-muted)',
+                      }}
+                    >
+                      {lengthStatus === 'good'
+                        ? `将无损归并为 ≤${passageCount} 个精读段并补全四维精解`
+                        : lengthStatus === 'long'
+                          ? `无损归并为 ${passageCount} 段，AI 分批（每批 2 段）深解`
+                          : '建议 300–2500 字效果最佳'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={sortedBasket.length === 0}
+                      onClick={() =>
+                        void naturalAudio.speakText(
+                          '__ebook_sel__',
+                          selectedText.slice(0, 1200),
+                          'zh-CN',
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl border border-[var(--accent-sage)]/45 bg-[color-mix(in_srgb,var(--accent-sage)_10%,var(--bg-surface))] px-3 py-2 text-xs font-medium text-[var(--accent-sage)] transition hover:border-[var(--accent-sage)] disabled:opacity-45"
+                      title="使用右上角自然人声试听所选段落"
+                    >
+                      {narratingId === '__ebook_sel__' ? (
+                        <>
+                          <Square className="h-3 w-3" /> 停止朗读
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3.5 w-3.5" /> 自然朗读所选
+                        </>
+                      )}
+                    </button>
+
+                    {/* Passage count picker */}
+                    <div
+                      className="inline-flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-0.5 text-[11px]"
+                      title="超过目标段数时按顺序无损归并，一字不丢"
+                    >
+                      {([3, 4] as const).map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setPassageCount(cnt)}
+                          className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                            passageCount === cnt
+                              ? 'bg-[var(--text-primary)] text-[var(--bg-page)]'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {cnt} 段
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={sortedBasket.length === 0 || generatingAi}
+                      onClick={() => void handleGenerateOffline()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-ultramarine)]/50 bg-[color-mix(in_srgb,var(--accent-ultramarine)_10%,var(--bg-surface))] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ultramarine)] transition hover:bg-[var(--accent-ultramarine)] hover:text-white disabled:opacity-45"
+                    >
+                      <FileText className="h-3.5 w-3.5" /> 离线即时生成细读
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={sortedBasket.length === 0 || generatingAi}
+                      onClick={() => void handleGenerateAi()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-gold)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-92 disabled:opacity-45"
+                    >
+                      {generatingAi ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      {generatingAi
+                        ? (aiProgress ?? '正在生成四维精读…')
+                        : live
+                          ? 'AI 生成四维精读（BYOK）'
+                          : '配置 Key 并 AI 精读'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </>

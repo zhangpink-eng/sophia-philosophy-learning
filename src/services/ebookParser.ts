@@ -1,3 +1,9 @@
+import {
+  sanitizeSourceExcerpt,
+  stripDomNoiseNodes,
+  stripHtmlNoiseRegex,
+} from '../shared-core/readingTextTools';
+
 export type EbookFormat = 'epub' | 'txt' | 'md' | 'html';
 
 export interface EbookChapter {
@@ -137,9 +143,7 @@ function decodeHtmlEntities(text: string): string {
 }
 
 function cleanParagraphText(text: string): string {
-  return text
-    .replace(/\u00a0/g, ' ')
-    .replace(/\u3000+/g, ' ')
+  return sanitizeSourceExcerpt(text)
     .replace(/[\t\r\n]+/g, ' ')
     .replace(/ {2,}/g, ' ')
     .trim();
@@ -409,9 +413,7 @@ function extractParagraphsFromHtmlFallback(rawHtml: string): {
   const bodyMatch = rawHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
   if (bodyMatch) body = bodyMatch[1];
 
-  body = body
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|svg|noscript|head)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  body = stripHtmlNoiseRegex(body);
 
   const paragraphs: string[] = [];
   const blockRe = /<(h[1-6]|p|li|blockquote|dt|dd|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi;
@@ -453,7 +455,7 @@ function extractParagraphsFromHtml(rawHtml: string): {
   try {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawHtml, 'text/html');
-    doc.querySelectorAll('script, style, svg, noscript, iframe, template').forEach((el) => el.remove());
+    stripDomNoiseNodes(doc);
 
     const metaAuthor = doc.querySelector('meta[name="author" i]')?.getAttribute('content') ?? '';
     const docTitle = cleanParagraphText(doc.querySelector('title')?.textContent ?? '');
@@ -869,7 +871,7 @@ function parseHtmlBuffer(
   if (typeof DOMParser !== 'undefined') {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawHtml, 'text/html');
-    doc.querySelectorAll('script, style, svg, noscript, iframe, template').forEach((el) => el.remove());
+    stripDomNoiseNodes(doc);
 
     docTitle = cleanParagraphText(doc.querySelector('title')?.textContent ?? '');
     docAuthor = cleanParagraphText(doc.querySelector('meta[name="author" i]')?.getAttribute('content') ?? '');
@@ -903,9 +905,7 @@ function parseHtmlBuffer(
     const fallback = extractParagraphsFromHtmlFallback(rawHtml);
     docTitle = extractXmlTagText(rawHtml, 'title') || fallback.title;
     docAuthor = fallback.author;
-    const cleanedHtml = rawHtml
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<(script|style|svg|noscript|head)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    const cleanedHtml = stripHtmlNoiseRegex(rawHtml);
 
     const tokenRe = /<(h1|h2|h3|h4|p|li|blockquote|dt|dd|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi;
     let curTitle = docTitle || '正文';

@@ -382,18 +382,18 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
                     )}
                   </div>
                   <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    {canSpeak && (p.original || viewMode !== 'bilingual') && (
+                    {canSpeak && (
                       <button
                         type="button"
                         onClick={() =>
                           handleToggleSpeak(
                             p.id,
-                            p.original && viewMode === 'bilingual' ? p.original : p.chinese.replace(/\[\[[^|]+\|([^\]]+)\]\]/g, '$1'),
-                            p.original && viewMode === 'bilingual' ? p.originalLang : '中文',
+                            p.chinese.replace(/\[\[[^|]+\|([^\]]+)\]\]/g, '$1'),
+                            '中文',
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] px-2 py-1 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent-ultramarine)] hover:text-[var(--accent-ultramarine)]"
-                        title="朗读本段"
+                        title="朗读本段流畅中文"
                       >
                         {speakingId === p.id ? (
                           <Square className="h-3 w-3 text-[var(--accent-terracotta)]" />
@@ -429,14 +429,22 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
                   <RichPhilosophyText text={p.chinese} />
                 </p>
 
-                {viewMode === 'bilingual' && p.original && (
-                  <p className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/80 px-3.5 py-2.5 text-xs italic leading-relaxed text-[var(--text-muted)]">
-                    <span className="mr-1.5 not-italic font-semibold text-[var(--accent-gold)]">
-                      {p.originalLang ?? reading.originalLang}：
-                    </span>
-                    {p.original}
-                  </p>
-                )}
+                {viewMode === 'bilingual' && p.original && (() => {
+                  const origIsCjk = /[\u4e00-\u9fff]/.test(p.original.slice(0, 120));
+                  const origLabel = p.originalLang ?? reading.originalLang;
+                  return (
+                    <p
+                      className={`mt-3 whitespace-pre-line rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/80 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-muted)] ${
+                        origIsCjk ? 'not-italic' : 'italic'
+                      }`}
+                    >
+                      <span className="mr-1.5 not-italic font-semibold text-[var(--accent-gold)]">
+                        {origLabel === '原书选段' ? '原书选段：' : `原文对照（${origLabel}）：`}
+                      </span>
+                      {p.original}
+                    </p>
+                  );
+                })()}
 
                 {viewMode !== 'immersive' && (
                   <div className="mt-3 border-l-2 border-[var(--accent-gold)]/70 pl-3 text-xs text-[var(--text-secondary)]">

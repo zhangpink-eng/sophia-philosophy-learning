@@ -18,6 +18,7 @@ import {
   isCloudTtsConfigured,
   naturalAudio,
   subscribeAudioState,
+  TTS_PRESETS,
   type AudioSnapshot,
   type RankedVoice,
 } from '../../services/naturalAudio';
@@ -322,6 +323,38 @@ export const AmbientAudioControl: React.FC = () => {
                     />
                     <span>启用云端 TTS（音频自动缓存至本地）</span>
                   </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TTS_PRESETS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() =>
+                          naturalAudio.updateCloudTtsConfig({
+                            enabled: true,
+                            baseUrl: p.baseUrl,
+                            model: p.model,
+                            voice: p.voice,
+                            useRelay: p.useRelay,
+                          })
+                        }
+                        className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1 text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-ultramarine)] hover:text-[var(--accent-ultramarine)]"
+                        title={p.hint}
+                      >
+                        一键填入：{p.label}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="flex items-center gap-2 text-[10px] text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={snap.tts.useRelay}
+                      onChange={(e) =>
+                        naturalAudio.updateCloudTtsConfig({ useRelay: e.target.checked })
+                      }
+                      className="accent-[var(--accent-ultramarine)]"
+                    />
+                    <span>经 wisdom-sync 零密钥中继（解决浏览器 CORS 限制）</span>
+                  </label>
                   <input
                     value={snap.tts.baseUrl}
                     onChange={(e) => naturalAudio.updateCloudTtsConfig({ baseUrl: e.target.value })}
@@ -355,7 +388,7 @@ export const AmbientAudioControl: React.FC = () => {
                     </select>
                   </div>
                   <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
-                    兼容 OpenAI `/audio/speech` 接口；调用失败时会自动回退到本地优选自然语音。
+                    兼容 OpenAI `/audio/speech` 接口；失败自动回退本地自然语音。macOS 可在「系统设置 → 辅助功能 → 朗读内容 → 系统声音」免费下载 Siri 中文增强语音。
                   </p>
                 </div>
               )}

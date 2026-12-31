@@ -39,6 +39,17 @@ interface LiveTurn {
   text: string;
 }
 
+const AGORA_PORTRAITS: Record<string, { mp4: string; poster: string }> = {
+  socrates: {
+    mp4: './video/sophia-portrait-socrates.mp4',
+    poster: './video/sophia-portrait-socrates.jpg',
+  },
+  kant: {
+    mp4: './video/sophia-portrait-kant.mp4',
+    poster: './video/sophia-portrait-kant.jpg',
+  },
+};
+
 export const AgoraPage: React.FC = () => {
   const [config, setConfig] = useState<AiConfig>(() => loadAiConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -442,6 +453,38 @@ export const AgoraPage: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {(AGORA_PORTRAITS[leftId] || AGORA_PORTRAITS[rightId]) && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/70 p-2.5">
+                {[leftId, rightId]
+                  .filter((id, idx, arr) => Boolean(AGORA_PORTRAITS[id]) && arr.indexOf(id) === idx)
+                  .map((pid) => {
+                    const p = AGORA_PORTRAITS[pid];
+                    const name = PHILOSOPHER_MAP[pid]?.name ?? pid;
+                    return (
+                      <div key={pid} className="flex items-center gap-2.5 text-xs">
+                        <video
+                          src={p.mp4}
+                          poster={p.poster}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="h-14 w-12 rounded-lg border border-[var(--accent-gold)]/45 object-cover"
+                          aria-label={`${name}活画肖像`}
+                        />
+                        <div>
+                          <div className="font-serif-editorial font-bold text-[var(--text-primary)]">
+                            {name} · 活画席位
+                          </div>
+                          <div className="text-[10px] text-[var(--text-muted)]">Google Flow 微动态</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
 
             <div className="flex flex-wrap gap-2">
               <button

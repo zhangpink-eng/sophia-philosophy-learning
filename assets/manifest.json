@@ -29,7 +29,93 @@
       "prompt": "Soft minimalist nocturnal solo felt piano and warm mellow cello drone with gentle distant natural rain ambience on a library window, deeply calming reflective midnight study atmosphere, slow tempo 60 BPM, purely instrumental, no vocals, no harsh transients",
       "purpose": "Sophia 《爱智之径》个人书房/雅典广场/思想实验/哲学家档案场景背景音乐",
       "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/music/2026-12-31_daoshu_guqin_meditation_v1.m4a",
+      "web_file": "eastern-cultivation/public/audio/bgm/guqin-meditation.mp3",
+      "title": "Empty Mountain Guqin",
+      "service": "flow-music",
+      "song_url": "https://www.flowmusic.app/song/7dc2f491-63d5-4294-b308-4bcf41ac0e8c",
+      "prompt": "Serene traditional Chinese guqin solo instrumental background music for quiet Zen and Taoist meditation in an empty mountain temple, slow sparse warm silk-string harmonics with subtle distant mountain breeze, deeply peaceful contemplative mood, 58 BPM, seamless loopable ambient atmosphere, purely instrumental, no vocals, no percussion",
+      "purpose": "DaoShu 《道枢》静心工坊/调息静坐/排雷沙盒场景背景音乐",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/music/2026-12-31_daoshu_bamboo_xiao_study_v1.m4a",
+      "web_file": "eastern-cultivation/public/audio/bgm/bamboo-study.mp3",
+      "title": "Bamboo Xiao Study",
+      "service": "flow-music",
+      "song_url": "https://www.flowmusic.app/song/94ddf56b-e54c-4f03-b1a7-4ff028992929",
+      "prompt": "Warm tranquil traditional Chinese bamboo xiao flute and delicate soft guzheng arpeggios for classical Eastern philosophy study, gentle mountain stream ambiance in the far distance, scholarly meditative serene mood, 64 BPM, smooth loopable ambient soundtrack, purely instrumental, no vocals, no drums",
+      "purpose": "DaoShu 《道枢》经典细读/图谱博物馆/词典对比场景背景音乐",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/music/2026-12-31_daoshu_night_rain_zen_v1.m4a",
+      "web_file": "eastern-cultivation/public/audio/bgm/night-rain-zen.mp3",
+      "title": "Night Rain Zen Hall",
+      "service": "flow-music",
+      "song_url": "https://www.flowmusic.app/song/a6104c9e-cf4c-487a-9234-255fac5a00f0",
+      "prompt": "Minimalist calming nocturnal Zen monastery ambience with gentle distant rain on wooden eaves and ultra-soft warm low-register guqin and resonant meditative drone, restful evening contemplation and sleep relaxation mood, 54 BPM, seamless loopable ambient atmosphere, purely instrumental, no vocals, no harsh transients",
+      "purpose": "DaoShu 《道枢》睡前内观/个人书房/问道/雅集场景背景音乐",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/video/2026-12-31_daoshu-mentor-zen_v1.mp4",
+      "web_file": "eastern-cultivation/public/video/daoshu-mentor-zen.mp4",
+      "poster": "eastern-cultivation/public/video/daoshu-mentor-zen.jpg",
+      "title": "Person meditating in Zen room",
+      "service": "google-flow",
+      "model": "Veo 3.1 - Lite",
+      "page_url": "https://flow.google.com/project/f8227780-80a1-4e9c-ba13-a320e0ffba6e/edit/5ffddba8-e5d0-4803-976a-0b8204cf44ef",
+      "purpose": "DaoShu 《道枢》沉浸导引课禅室伴修导师微循环",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/video/2026-12-31_daoshu-move-hold-sky_v1.mp4",
+      "web_file": "eastern-cultivation/public/video/daoshu-move-hold-sky.mp4",
+      "poster": "eastern-cultivation/public/video/daoshu-move-hold-sky.jpg",
+      "title": "Practitioner stretching spine (Hold Up the Heavens)",
+      "service": "google-flow",
+      "model": "Veo 3.1 - Lite",
+      "page_url": "https://flow.google.com/project/f8227780-80a1-4e9c-ba13-a320e0ffba6e/edit/aedc0dab-0e5e-422e-b353-55cc9d056d6f",
+      "purpose": "DaoShu 《道枢》动功导引「双手托天理三焦」真人示范微循环",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/video/2026-12-31_daoshu-move-taiji-standing_v1.mp4",
+      "web_file": "eastern-cultivation/public/video/daoshu-move-taiji-standing.mp4",
+      "poster": "eastern-cultivation/public/video/daoshu-move-taiji-standing.jpg",
+      "title": "Tai Chi practitioner meditating (Zhan Zhuang)",
+      "service": "google-flow",
+      "model": "Veo 3.1 - Lite",
+      "page_url": "https://flow.google.com/project/f8227780-80a1-4e9c-ba13-a320e0ffba6e/edit/62b13af7-926c-4290-bb70-1ceb2687dff4",
+      "purpose": "DaoShu 《道枢》动功导引「太极浑元桩」真人示范微循环",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/video/2026-12-31_sophia-portrait-socrates_v1.mp4",
+      "web_file": "public/video/sophia-portrait-socrates.mp4",
+      "poster": "public/video/sophia-portrait-socrates.jpg",
+      "title": "Socrates painting portrait blinking",
+      "service": "google-flow",
+      "model": "Veo 3.1 - Lite",
+      "page_url": "https://flow.google.com/project/f8227780-80a1-4e9c-ba13-a320e0ffba6e/edit/b714bb81-6e8a-4c50-b678-26861d62b8a5",
+      "purpose": "Sophia 《爱智之径》苏格拉底古典油画活画肖像",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/video/2026-12-31_sophia-portrait-kant_v1.mp4",
+      "web_file": "public/video/sophia-portrait-kant.mp4",
+      "poster": "public/video/sophia-portrait-kant.jpg",
+      "title": "Philosopher breathing in study (Immanuel Kant)",
+      "service": "google-flow",
+      "model": "Veo 3.1 - Lite",
+      "page_url": "https://flow.google.com/project/f8227780-80a1-4e9c-ba13-a320e0ffba6e/edit/9c393c3d-d0e9-42bd-8405-27e9b4ebbe13",
+      "purpose": "Sophia 《爱智之径》康德古典油画活画肖像",
+      "created_at": "2026-12-31"
     }
   ],
-  "flow_music_credits_remaining": 10540
+  "flow_music_credits_remaining": 10530,
+  "flow_video_credits_remaining": 930
 }

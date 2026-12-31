@@ -464,3 +464,106 @@ export const DAOSHU_BRIDGE_BY_ERA: Record<EraId, DaoshuBridge> = {
     url: `${DAOSHU_BASE}#/models`,
   },
 };
+
+export interface EasternEcho {
+  easternFigure: string;
+  traditionLabel: string;
+  sharedQuestion: string;
+  convergence: string;
+  divergence: string;
+  daoshuUrl: string;
+  daoshuLabel: string;
+}
+
+export const EASTERN_ECHO_BY_PHILOSOPHER: Record<string, EasternEcho> = {
+  socrates: {
+    easternFigure: '孔子 / 禅门反诘',
+    traditionLabel: '儒家 · 禅宗',
+    sharedQuestion: '如何在对话与反问中拆掉自以为是的盲点？',
+    convergence: '皆以“知之为知之，不知为不知”的谦逊破除虚妄成见。',
+    divergence: '苏格拉底重逻辑定义诘问，东方兼重体察气色与礼乐教化。',
+    daoshuUrl: `${DAOSHU_BASE}#/resonance?tab=koan`,
+    daoshuLabel: '去《道枢》体验公案剧场',
+  },
+  epictetus: {
+    easternFigure: '王阳明（心学）',
+    traditionLabel: '儒家心学',
+    sharedQuestion: '动荡外境中，如何守住内在道德主权？',
+    convergence: '将幸福剥离于外部运气，回归可控的回应与念头。',
+    divergence: '斯多葛重理性冷静，阳明良知兼具鲜活恻隐与入世事功。',
+    daoshuUrl: `${DAOSHU_BASE}#/compare?mode=east-west`,
+    daoshuLabel: '在《道枢》对照王阳明心学',
+  },
+  husserl: {
+    easternFigure: '智顗（天台止观）',
+    traditionLabel: '佛教天台',
+    sharedQuestion: '如何悬置自动滤镜，直接如实观察经验本身？',
+    convergence: '均要求暂停日常成见，进行精细的第一人称意识考察。',
+    divergence: '现象学旨在重构知识地基，止观最终指向解脱焦虑执着。',
+    daoshuUrl: `${DAOSHU_BASE}#/compare?mode=east-west`,
+    daoshuLabel: '在《道枢》对照天台止观',
+  },
+  spinoza: {
+    easternFigure: '商羯罗（不二论）/ 道家',
+    traditionLabel: '印度哲学 · 道家',
+    sharedQuestion: '个体心灵与宇宙整体究竟是一是二？',
+    convergence: '拒绝孤立二元割裂，主张整体内在必然性与秩序。',
+    divergence: '斯宾诺莎以几何公理推演，东方以静修直觉亲证合一。',
+    daoshuUrl: `${DAOSHU_BASE}#/compare?mode=east-west`,
+    daoshuLabel: '在《道枢》互证不二论',
+  },
+  schopenhauer: {
+    easternFigure: '释迦牟尼 / 奥义书',
+    traditionLabel: '佛家 · 瑜伽',
+    sharedQuestion: '生命匮乏与欲望痛苦的根源究竟何在？',
+    convergence: '直面欲望执着带来的系统性痛苦，并寻找止息之道。',
+    divergence: '叔本华偏悲观审美暂避，佛学以缘起空性与慈悲主动转化。',
+    daoshuUrl: `${DAOSHU_BASE}#/tradition/buddhism`,
+    daoshuLabel: '去《道枢》看佛学四圣谛',
+  },
+  aristotle: {
+    easternFigure: '子思 / 儒家《中庸》',
+    traditionLabel: '儒家',
+    sharedQuestion: '美德如何避免两端极端，落到日常习惯？',
+    convergence: '中道与中庸皆强调在情境中拿捏分寸、以习惯成品质。',
+    divergence: '亚里士多德重城邦公民德性，中庸贯通天地性与情绪节律。',
+    daoshuUrl: `${DAOSHU_BASE}#/reader/zhongyong-core`,
+    daoshuLabel: '去《道枢》细读《中庸》',
+  },
+  heraclitus: {
+    easternFigure: '庄子（齐物与气化）',
+    traditionLabel: '道家',
+    sharedQuestion: '万物变动不居，心灵该如何随流而不失据？',
+    convergence: '皆拒绝僵化静态实体观，把变化视为生命本性。',
+    divergence: '赫拉克利特强调对立斗争，庄子偏好顺势逍遥与心斋坐忘。',
+    daoshuUrl: `${DAOSHU_BASE}#/reader/zhuangzi-xinzhai-zuowang`,
+    daoshuLabel: '去《道枢》细读《庄子》',
+  },
+  james: {
+    easternFigure: '帕坦伽利（《瑜伽经》）',
+    traditionLabel: '瑜伽',
+    sharedQuestion: '散乱漂浮的注意力能否系统训练？',
+    convergence: '皆把“温柔拉回游走注意”视为意志与清明之根。',
+    divergence: '詹姆斯服务现代心理与行动，瑜伽经贯通调息禅定八支。',
+    daoshuUrl: `${DAOSHU_BASE}#/reader/yoga-sutras-samadhi`,
+    daoshuLabel: '去《道枢》细读《瑜伽经》',
+  },
+  hume: {
+    easternFigure: '龙树（中观缘起无我）',
+    traditionLabel: '佛教中观',
+    sharedQuestion: '向内搜寻时，那个固定不变的“我”究竟在哪？',
+    convergence: '皆指出经验中并无孤立不变的实体自我，只见动态条件束。',
+    divergence: '休谟退回日常习惯与同情，龙树视无自性为成长与慈悲之基。',
+    daoshuUrl: `${DAOSHU_BASE}#/compare?mode=east-west`,
+    daoshuLabel: '在《道枢》对照中观学派',
+  },
+  kant: {
+    easternFigure: '孟子 / 王阳明',
+    traditionLabel: '儒家心学',
+    sharedQuestion: '道德律令源自外部权威，还是人类内在尊严？',
+    convergence: '皆拒绝纯功利计算，确立人内在自律的道德主体性。',
+    divergence: '康德诉诸纯粹实践理性，孟子与阳明从恻隐情意直显良知。',
+    daoshuUrl: `${DAOSHU_BASE}#/reader/chuanxilu-core`,
+    daoshuLabel: '去《道枢》细读《传习录》',
+  },
+};

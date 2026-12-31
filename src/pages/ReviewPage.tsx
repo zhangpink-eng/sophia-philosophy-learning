@@ -516,6 +516,26 @@ export const ReviewPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Discreet Sister Site Card */}
+      <footer className="subtle-surface mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4 text-xs">
+        <div className="space-y-0.5">
+          <div className="font-serif-editorial text-sm font-bold text-[var(--text-primary)]">
+            姐妹馆 · 《道枢 · DaoShu》东方生命科学
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            共用零知识加密同步后端，风格与访问地址完全独立；可互证佛、道、儒、瑜伽实修与东亚心性脉络。
+          </p>
+        </div>
+        <a
+          href="https://zhangpink-eng.github.io/dao-eastern-life-science/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-sage)] hover:text-[var(--accent-sage)]"
+        >
+          前往道枢 <ArrowRight className="h-3.5 w-3.5" />
+        </a>
+      </footer>
     </div>
   );
 };

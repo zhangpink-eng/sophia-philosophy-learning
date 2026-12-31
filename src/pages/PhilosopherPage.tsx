@@ -33,6 +33,25 @@ import { RichPhilosophyText } from '../components/reading/RichPhilosophyText';
 import { SocraticQuiz } from '../components/reading/SocraticQuiz';
 import { FlagshipDiagramRenderer } from '../components/diagrams/FlagshipDiagramRenderer';
 import { SocraticChatDrawer } from '../components/agora/SocraticChatDrawer';
+import { EASTERN_ECHO_BY_PHILOSOPHER } from '../data/v5StudioData';
+import {
+  getAudioSnapshot,
+  naturalAudio,
+  subscribeAudioState,
+} from '../services/naturalAudio';
+
+const FLOW_PORTRAITS: Record<string, { mp4: string; poster: string; label: string }> = {
+  socrates: {
+    mp4: './video/sophia-portrait-socrates.mp4',
+    poster: './video/sophia-portrait-socrates.jpg',
+    label: '雅典活画肖像',
+  },
+  kant: {
+    mp4: './video/sophia-portrait-kant.mp4',
+    poster: './video/sophia-portrait-kant.jpg',
+    label: '哥尼斯堡活画肖像',
+  },
+};
 
 export const PhilosopherPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -51,46 +70,32 @@ export const PhilosopherPage: React.FC = () => {
   const [openObjectionIdx, setOpenObjectionIdx] = useState<number | null>(0);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [portraitLive, setPortraitLive] = useState(true);
+  const [echoOpen, setEchoOpen] = useState(false);
 
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = true;
+
+  useEffect(() => {
+    return subscribeAudioState(() => {
+      const snap = getAudioSnapshot();
+      setSpeakingId(snap.narratingId);
+    });
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     setOpenObjectionIdx(0);
-    if (canSpeak) {
-      window.speechSynthesis.cancel();
-    }
+    setEchoOpen(false);
+    naturalAudio.stopNarration();
     setSpeakingId(null);
     return () => {
-      if (canSpeak) window.speechSynthesis.cancel();
+      naturalAudio.stopNarration();
     };
-  }, [canSpeak, id]);
-
-  const mapLangCode = (lang: string): string => {
-    if (lang.includes('德')) return 'de-DE';
-    if (lang.includes('法')) return 'fr-FR';
-    if (lang.includes('希腊')) return 'el-GR';
-    if (lang.includes('拉丁')) return 'it-IT';
-    return 'en-US';
-  };
+  }, [id]);
 
   const handleToggleSpeak = (quoteId: string, original: string, lang: string) => {
-    if (!canSpeak) return;
-    if (speakingId === quoteId) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(null);
-      return;
-    }
-    window.speechSynthesis.cancel();
-    // Clean bilingual parenthetical English if mixed with Greek
     const cleaned = original.split('(')[0].trim() || original;
-    const utter = new SpeechSynthesisUtterance(cleaned);
-    utter.lang = mapLangCode(lang);
-    utter.rate = 0.92;
-    utter.onend = () => setSpeakingId((cur) => (cur === quoteId ? null : cur));
-    utter.onerror = () => setSpeakingId((cur) => (cur === quoteId ? null : cur));
-    setSpeakingId(quoteId);
-    window.speechSynthesis.speak(utter);
+    void naturalAudio.speakText(quoteId, cleaned, lang);
   };
 
   const philosopher = id ? PHILOSOPHER_MAP[id] : undefined;
@@ -704,6 +709,110 @@ export const PhilosopherPage: React.FC = () => {
       </section>
 
       {/* Mark complete CTA */}
+      {(() => {
+        const easternEcho = EASTERN_ECHO_BY_PHILOSOPHER[philosopher.id];
+        if (!easternEcho) return null;
+        return (
+          <section className="card-editorial overflow-hidden rounded-2xl border border-[var(--border-color)]">
+            <button
+              type="button"
+              onClick={() => setEchoOpen((v) => !v)}
+              className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left text-xs transition hover:bg-[var(--bg-subtle)]/60"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[color-mix(in_srgb,var(--accent-sage)_15%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-sage)]">
+                  彼岸回声 · 道枢互照
+                </span>
+                <span className="font-serif-editorial text-sm font-bold text-[var(--text-primary)]">
+                  {philosopher.name} × {easternEcho.easternFigure}
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  {easternEcho.traditionLabel}
+                </span>
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${
+                  echoOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {echoOpen && (
+              <div className="space-y-2.5 border-t border-[var(--border-color)] bg-[var(--bg-page)]/60 px-5 py-4 text-xs leading-relaxed">
+                <p className="font-medium text-[var(--text-primary)]">
+                  共同叩问：{easternEcho.sharedQuestion}
+                </p>
+                <p className="text-[var(--text-secondary)]">
+                  <strong className="text-[var(--accent-sage)]">共鸣：</strong>
+                  {easternEcho.convergence}
+                </p>
+                <p className="text-[var(--text-secondary)]">
+                  <strong className="text-[var(--accent-gold)]">分殊边界：</strong>
+                  {easternEcho.divergence}
+                </p>
+                <a
+                  href={easternEcho.daoshuUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 pt-1 font-semibold text-[var(--accent-sage)] hover:underline"
+                >
+                  {easternEcho.daoshuLabel} <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
+      {(() => {
+        const portrait = FLOW_PORTRAITS[philosopher.id];
+        if (!portrait) return null;
+        return (
+          <section className="card-editorial flex flex-wrap items-center gap-4 rounded-2xl p-4 sm:p-5">
+            <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-[var(--accent-gold)]/45 bg-black/10 shadow-sm">
+              {portraitLive ? (
+                <video
+                  src={portrait.mp4}
+                  poster={portrait.poster}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-cover"
+                  aria-label={`${philosopher.name}活画肖像`}
+                />
+              ) : (
+                <img
+                  src={portrait.poster}
+                  alt={`${philosopher.name}古典肖像`}
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="min-w-[200px] flex-1 space-y-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[color-mix(in_srgb,var(--accent-gold)_15%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)]">
+                  Google Flow · {portrait.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPortraitLive((v) => !v)}
+                  className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-gold)]"
+                >
+                  {portraitLive ? '切换静帧' : '开启活画微动'}
+                </button>
+              </div>
+              <p className="font-serif-editorial text-sm font-bold text-[var(--text-primary)]">
+                与「{philosopher.name}」隔空对坐沉思
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                微动态静音循环肖像，按需加载；点击右侧按钮也可开启苏格拉底式对话。
+              </p>
+            </div>
+          </section>
+        );
+      })()}
+
       <div className="flex justify-center pt-4">
         <button
           type="button"

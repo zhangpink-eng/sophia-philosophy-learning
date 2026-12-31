@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpenText,
   FlaskConical,
   GitCompareArrows,
   Image as ImageIcon,
@@ -16,6 +17,7 @@ import { CULTURAL_DOMAIN_META } from '../../data/culturalEchoes';
 import { ARTWORK_MAP } from '../../data/artworksCatalog';
 import { PHILOSOPHER_MAP } from '../../data/philosophers';
 import { EXPERIMENT_MAP } from '../../data/experiments';
+import { CLASSIC_READING_MAP } from '../../data/classicReadings';
 import { RichPhilosophyText } from '../reading/RichPhilosophyText';
 import { ArtworkPreviewModal } from './ArtworkPreviewModal';
 
@@ -39,6 +41,9 @@ export const CulturalDecoderViewer: React.FC<CulturalDecoderViewerProps> = ({ de
   const experiment = layer.relatedExperimentId
     ? EXPERIMENT_MAP[layer.relatedExperimentId]
     : undefined;
+  const linkedReading = decoder.relatedReadingId
+    ? CLASSIC_READING_MAP[decoder.relatedReadingId]
+    : undefined;
 
   return (
     <div className="card-editorial space-y-6 rounded-3xl p-6 sm:p-8">
@@ -54,14 +59,24 @@ export const CulturalDecoderViewer: React.FC<CulturalDecoderViewerProps> = ({ de
             </span>
             <span className="text-[var(--text-muted)]">{decoder.eraLabel}</span>
           </div>
-          {decoder.compareIds && decoder.compareIds.length >= 2 && (
-            <Link
-              to={`/compare?ids=${decoder.compareIds.join(',')}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-ultramarine)]/40 bg-[color-mix(in_srgb,var(--accent-ultramarine)_9%,var(--bg-surface))] px-3 py-1 text-xs font-medium text-[var(--accent-ultramarine)] transition hover:border-[var(--accent-ultramarine)]"
-            >
-              <GitCompareArrows className="h-3.5 w-3.5" /> 横向对比这 {decoder.compareIds.length} 位哲学家
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {linkedReading && (
+              <Link
+                to={`/reader/${linkedReading.id}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-gold)]/55 bg-[color-mix(in_srgb,var(--accent-gold)_12%,var(--bg-surface))] px-3 py-1 text-xs font-semibold text-[var(--accent-gold)] transition hover:border-[var(--accent-gold)]"
+              >
+                <BookOpenText className="h-3.5 w-3.5" /> 进入关联原著细读
+              </Link>
+            )}
+            {decoder.compareIds && decoder.compareIds.length >= 2 && (
+              <Link
+                to={`/compare?ids=${decoder.compareIds.join(',')}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-ultramarine)]/40 bg-[color-mix(in_srgb,var(--accent-ultramarine)_9%,var(--bg-surface))] px-3 py-1 text-xs font-medium text-[var(--accent-ultramarine)] transition hover:border-[var(--accent-ultramarine)]"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" /> 横向对比这 {decoder.compareIds.length} 位哲学家
+              </Link>
+            )}
+          </div>
         </div>
 
         <h2 className="font-serif-editorial mt-3 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">

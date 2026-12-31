@@ -60,6 +60,8 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
         cultureToPhilosophy: '悲剧揭示了一个连理性也难以彻底驯服的盲区——好人可能因认识局限而毁灭，逼迫伦理学把运气、[[eudaimonia|幸福]]与责任放在张力中讨论。',
         quote: '在一个人走完生命的最后一天之前，切勿称他为幸福。',
         relatedPhilosopherIds: ['socrates', 'plato', 'aristotle'],
+        relatedReadingId: 'res-oedipus',
+        recommendedChapter: '推荐精读：开场问神 · 先知冲突 · 终场歌队箴言',
       },
     ],
     art: [
@@ -108,6 +110,8 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
         quote: '未经审视的人生不值得过。',
         relatedPhilosopherIds: ['socrates', 'plato'],
         relatedExperimentId: 'cave-prisoner',
+        relatedReadingId: 'res-melian-dialogue',
+        recommendedChapter: '推荐精读：修昔底德《伯罗奔尼撒战争史》卷五·米洛斯对话',
       },
     ],
     science: [
@@ -285,6 +289,8 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
         cultureToPhilosophy: '《神曲》也提前展露了人文主义微光——活生生的个体情感与政治怒火不再甘于沦为神学注脚，预示文艺复兴的到来。',
         quote: '在人生旅途的中途，我发现自己迷失在一片幽暗的森林之中。',
         relatedPhilosopherIds: ['aquinas', 'aristotle', 'augustine'],
+        relatedReadingId: 'res-divine-comedy',
+        recommendedChapter: '推荐精读：《天堂篇》第 1 歌与第 33 歌终章',
       },
       {
         domain: 'literature',
@@ -415,6 +421,8 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
         quote: '世界本身并无好坏，全看你怎么去想。',
         relatedPhilosopherIds: ['descartes', 'hobbes'],
         relatedExperimentId: 'brain-in-a-vat',
+        relatedReadingId: 'res-hamlet-doubt',
+        recommendedChapter: '推荐精读：第三幕第一场“生存还是毁灭”独白',
       },
       {
         domain: 'literature',
@@ -673,6 +681,8 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
         cultureToPhilosophy: '陀氏几乎提前演练了尼采[[ubermensch|超人]]与[[nihilism|虚无主义]]的深渊风险，揭示光靠冰冷功利计算无法安顿人的罪疚与爱。',
         quote: '如果上帝不存在，那么一切就都是被允许的吗？',
         relatedPhilosopherIds: ['nietzsche', 'kierkegaard', 'sartre'],
+        relatedReadingId: 'res-grand-inquisitor',
+        recommendedChapter: '推荐精读：《卡拉马佐夫兄弟》卷五第 5 章《宗教大法官》',
       },
       {
         domain: 'literature',
@@ -752,6 +762,8 @@ export const ERA_CULTURAL_RESONANCE: Record<EraId, EraCulturalPack> = {
         philosophyToCulture: '继哥白尼、之后又一次剧烈降维人类自我中心，迫使文学、伦理与教育重新直面“人是自然演化的一部分”。',
         cultureToPhilosophy: '摧毁亚里士多德永恒[[telos|目的论]]与固定人性论：尼采借此拆解道德谱系与[[will-to-power|权力意志]]，詹姆斯则把真理视为适应环境的[[pragmatism|实用工具]]。',
         relatedPhilosopherIds: ['nietzsche', 'james'],
+        relatedReadingId: 'res-origin-of-species',
+        recommendedChapter: '推荐精读：《物种起源》第十四章尾声“纠缠的河岸”',
       },
       {
         domain: 'science',
@@ -1230,6 +1242,8 @@ export const PHILOSOPHER_ECHOES: Record<string, CulturalEcho[]> = {
       scene: '从希区柯克悬疑片到皮克斯动画，几乎每本编剧教科书都会翻回《诗学》里的“开端—发展—急转—发现—结局”。',
       philosophyToCulture: '定义了戏剧为什么比流水账历史更“哲学”——历史记述已发生的事，而文学揭示按必然规律“可能发生的事”。',
       relatedPhilosopherIds: ['aristotle'],
+      relatedReadingId: 'res-poetics-catharsis',
+      recommendedChapter: '推荐精读：《诗学》第 4、6、9 章（模仿、净化与诗史之别）',
     },
     {
       domain: 'religion',
@@ -1402,6 +1416,8 @@ export const PHILOSOPHER_ECHOES: Record<string, CulturalEcho[]> = {
       scene: '太阳天里十二位智慧灵魂围绕但丁旋转起舞，为首开口介绍群贤的正是这位身材魁梧、被称为“哑牛”的阿奎那。',
       philosophyToCulture: '将经院哲学铸就为欧洲最具视觉震撼力的不朽诗章。',
       relatedPhilosopherIds: ['aquinas'],
+      relatedReadingId: 'res-divine-comedy',
+      recommendedChapter: '推荐精读：《神曲·天堂篇》第 1 歌与第 33 歌终章',
     },
     {
       domain: 'religion',

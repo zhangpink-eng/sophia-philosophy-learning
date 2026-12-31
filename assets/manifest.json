@@ -1,0 +1,35 @@
+{
+  "assets": [
+    {
+      "file": "assets/music/2026-12-31_sophia_study_library_v1.m4a",
+      "web_file": "public/audio/bgm/study-library.mp3",
+      "title": "Sunlit Study",
+      "service": "flow-music",
+      "song_url": "https://www.flowmusic.app/song/a434d0d9-1dd1-4eba-b4f9-473368018473",
+      "prompt": "Warm intimate chamber acoustic instrumental background music for classical philosophy reading in a quiet sunlit library, gentle solo felt piano and soft warm cello harmonies with delicate harp arpeggios, serene contemplative and scholarly mood, slow tempo 66 BPM, seamless calm ambient atmosphere, purely instrumental, no vocals, no percussion",
+      "purpose": "Sophia 《爱智之径》经典细读室（/reader）场景背景音乐",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/music/2026-12-31_sophia_resonance_aegean_v1.m4a",
+      "web_file": "public/audio/bgm/resonance-aegean.mp3",
+      "title": "Athenian Dawn",
+      "service": "flow-music",
+      "song_url": "https://www.flowmusic.app/song/e86084cc-f7ea-47f3-8e14-77eab83e83b7",
+      "prompt": "Warm Mediterranean neoclassical instrumental background music inspired by ancient Athens and Renaissance art galleries, gentle classical nylon-string acoustic guitar and soft plucked lyre harp over airy warm string pad, evocative wondering timeless mood, 74 BPM, smooth loopable ambient soundtrack, purely instrumental, no vocals, no drums",
+      "purpose": "Sophia 《爱智之径》文明共振馆/八大时代/脉络主页场景背景音乐",
+      "created_at": "2026-12-31"
+    },
+    {
+      "file": "assets/music/2026-12-31_sophia_nocturne_study_v1.m4a",
+      "web_file": "public/audio/bgm/nocturne-contemplation.mp3",
+      "title": "Midnight Study",
+      "service": "flow-music",
+      "song_url": "https://www.flowmusic.app/song/3204d907-6671-4b9a-b453-05031295528d",
+      "prompt": "Soft minimalist nocturnal solo felt piano and warm mellow cello drone with gentle distant natural rain ambience on a library window, deeply calming reflective midnight study atmosphere, slow tempo 60 BPM, purely instrumental, no vocals, no harsh transients",
+      "purpose": "Sophia 《爱智之径》个人书房/雅典广场/思想实验/哲学家档案场景背景音乐",
+      "created_at": "2026-12-31"
+    }
+  ],
+  "flow_music_credits_remaining": 10540
+}

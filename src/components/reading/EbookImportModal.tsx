@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowUpRight,
   BookOpen,
+  BookText,
   CheckSquare,
   FileText,
   Library,
@@ -12,10 +15,17 @@ import {
   Square,
   Trash2,
   Upload,
+  Volume2,
   X,
 } from 'lucide-react';
-import type { ClassicReading } from '../../types/philosophy';
+import type { ClassicReading, GlossaryTerm } from '../../types/philosophy';
+import { GLOSSARY_TERMS } from '../../data/glossary';
 import { isAiConfigured, loadAiConfig, type AiConfig } from '../../services/aiClient';
+import {
+  getAudioSnapshot,
+  naturalAudio,
+  subscribeAudioState,
+} from '../../services/naturalAudio';
 import {
   createOfflineCustomReading,
   generateCustomReadingWithAi,
@@ -28,6 +38,65 @@ import {
   type ParsedEbook,
 } from '../../services/ebookParser';
 import { AiSettingsModal } from '../agora/AiSettingsModal';
+
+const ANCHOR_STORAGE_KEY = 'sophia_ebook_anchors_v1';
+
+interface EbookAnchorStore {
+  lastChapterIdx: Record<string, number>;
+  anchors: Record<string, { readingId: string; title: string }>;
+}
+
+interface SelectedPara {
+  chapterIdx: number;
+  paraIdx: number;
+  chapterTitle: string;
+  text: string;
+}
+
+function loadAnchorStore(): EbookAnchorStore {
+  if (typeof window === 'undefined') return { lastChapterIdx: {}, anchors: {} };
+  try {
+    const raw = window.localStorage.getItem(ANCHOR_STORAGE_KEY);
+    if (!raw) return { lastChapterIdx: {}, anchors: {} };
+    const parsed = JSON.parse(raw) as Partial<EbookAnchorStore>;
+    return {
+      lastChapterIdx: parsed.lastChapterIdx && typeof parsed.lastChapterIdx === 'object' ? parsed.lastChapterIdx : {},
+      anchors: parsed.anchors && typeof parsed.anchors === 'object' ? parsed.anchors : {},
+    };
+  } catch {
+    return { lastChapterIdx: {}, anchors: {} };
+  }
+}
+
+function saveAnchorStore(store: EbookAnchorStore): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ANCHOR_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// Precompute longest-first regex (including split aliases like "理念 / 相" -> "理念", "存在（有）" -> "存在")
+const GLOSSARY_BY_TERM = new Map<string, GlossaryTerm>();
+GLOSSARY_TERMS.forEach((t) => {
+  const candidates = new Set<string>();
+  const stripped = t.term.replace(/（[^）]*）|\([^)]*\)/g, '').trim();
+  if (t.term.length >= 2) candidates.add(t.term);
+  if (stripped.length >= 2) candidates.add(stripped);
+  stripped.split(/\s*[\/／、]\s*/).forEach((part) => {
+    const clean = part.trim();
+    if (clean.length >= 2) candidates.add(clean);
+  });
+  candidates.forEach((key) => {
+    if (!GLOSSARY_BY_TERM.has(key)) GLOSSARY_BY_TERM.set(key, t);
+  });
+});
+const GLOSSARY_TERM_LIST = Array.from(GLOSSARY_BY_TERM.keys()).sort((a, b) => b.length - a.length);
+const GLOSSARY_REGEX =
+  GLOSSARY_TERM_LIST.length > 0
+    ? new RegExp(`(${GLOSSARY_TERM_LIST.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')
+    : null;
 
 interface Props {
   open: boolean;
@@ -51,16 +120,47 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function renderHighlightedText(text: string, query: string): React.ReactNode {
+function renderParagraphContent(
+  text: string,
+  query: string,
+  enableGlossary: boolean,
+  onPickTerm: (term: GlossaryTerm) => void,
+): React.ReactNode {
+  const renderWithGlossary = (chunk: string, keyPrefix: string): React.ReactNode => {
+    if (!enableGlossary || !GLOSSARY_REGEX) return chunk;
+    const pieces = chunk.split(GLOSSARY_REGEX);
+    if (pieces.length <= 1) return chunk;
+    return pieces.map((piece, idx) => {
+      const term = GLOSSARY_BY_TERM.get(piece);
+      if (term) {
+        return (
+          <button
+            key={`${keyPrefix}-g-${idx}`}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPickTerm(term);
+            }}
+            className="mx-0.5 inline cursor-pointer border-b border-dotted border-[var(--accent-gold)] font-medium text-[var(--accent-gold)] transition hover:bg-[color-mix(in_srgb,var(--accent-gold)_12%,transparent)]"
+            title={`术语浮窗：${term.term}（${term.original}）`}
+          >
+            {piece}
+          </button>
+        );
+      }
+      return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{piece}</React.Fragment>;
+    });
+  };
+
   const trimmed = query.trim();
-  if (!trimmed) return text;
+  if (!trimmed) return renderWithGlossary(text, 'p');
   const re = new RegExp(`(${escapeRegExp(trimmed)})`, 'gi');
   const parts = text.split(re);
-  if (parts.length <= 1) return text;
+  if (parts.length <= 1) return renderWithGlossary(text, 'p');
   return parts.map((part, idx) =>
     idx % 2 === 1 ? (
       <mark
-        key={idx}
+        key={`m-${idx}`}
         className="rounded px-0.5 font-medium"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--accent-gold) 30%, transparent)',
@@ -70,7 +170,7 @@ function renderHighlightedText(text: string, query: string): React.ReactNode {
         {part}
       </mark>
     ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
+      <React.Fragment key={`r-${idx}`}>{renderWithGlossary(part, `r-${idx}`)}</React.Fragment>
     ),
   );
 }
@@ -103,13 +203,30 @@ export const EbookImportModal: React.FC<Props> = ({
   const [editTitle, setEditTitle] = useState('');
   const [editAuthor, setEditAuthor] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+  const [selectedBasket, setSelectedBasket] = useState<SelectedPara[]>([]);
   const [lastSelectedIdx, setLastSelectedIdx] = useState<number | null>(null);
   const [passageCount, setPassageCount] = useState<3 | 4>(3);
+  const [glossaryHighlight, setGlossaryHighlight] = useState(true);
+  const [activeGlossaryTerm, setActiveGlossaryTerm] = useState<GlossaryTerm | null>(null);
+  const [anchorStore, setAnchorStore] = useState<EbookAnchorStore>(() => loadAnchorStore());
+  const [narratingId, setNarratingId] = useState<string | null>(() => getAudioSnapshot().narratingId);
 
   const [generatingAi, setGeneratingAi] = useState(false);
   const [aiProgress, setAiProgress] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return subscribeAudioState(() => setNarratingId(getAudioSnapshot().narratingId));
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setActiveGlossaryTerm(null);
+      if (getAudioSnapshot().narratingId === '__ebook_sel__') {
+        naturalAudio.stopNarration();
+      }
+    }
+  }, [open]);
 
   const loadShelf = useCallback(async () => {
     setLoadingShelf(true);
@@ -140,16 +257,23 @@ export const EbookImportModal: React.FC<Props> = ({
     return activeBook.chapters[activeChapterIdx] ?? activeBook.chapters[0] ?? null;
   }, [activeBook, activeChapterIdx]);
 
-  const openBook = useCallback((book: ParsedEbook) => {
-    setActiveBookId(book.id);
-    setActiveChapterIdx(0);
-    setEditTitle(book.title);
-    setEditAuthor(book.author);
-    setSearchQuery('');
-    setSelectedIndices([]);
-    setLastSelectedIdx(null);
-    setError(null);
-  }, []);
+  const openBook = useCallback(
+    (book: ParsedEbook) => {
+      const remembered = anchorStore.lastChapterIdx[book.id] ?? 0;
+      const safeChapterIdx =
+        remembered >= 0 && remembered < book.chapters.length ? remembered : 0;
+      setActiveBookId(book.id);
+      setActiveChapterIdx(safeChapterIdx);
+      setEditTitle(book.title);
+      setEditAuthor(book.author);
+      setSearchQuery('');
+      setSelectedBasket([]);
+      setLastSelectedIdx(null);
+      setActiveGlossaryTerm(null);
+      setError(null);
+    },
+    [anchorStore.lastChapterIdx],
+  );
 
   const persistBookMeta = useCallback(
     async (nextTitle: string, nextAuthor: string) => {
@@ -208,7 +332,7 @@ export const EbookImportModal: React.FC<Props> = ({
         onShelfCountChange?.(next.length);
         if (activeBookId === id) {
           setActiveBookId(null);
-          setSelectedIndices([]);
+          setSelectedBasket([]);
           setLastSelectedIdx(null);
         }
       } catch (err) {
@@ -239,39 +363,70 @@ export const EbookImportModal: React.FC<Props> = ({
     return { byChapter, matchedChapters: byChapter.size, matchedParagraphs };
   }, [activeBook, searchQuery]);
 
-  const sortedSelectedIndices = useMemo(
-    () => [...selectedIndices].sort((a, b) => a - b),
-    [selectedIndices],
+  const sortedBasket = useMemo(
+    () =>
+      [...selectedBasket].sort((a, b) =>
+        a.chapterIdx !== b.chapterIdx ? a.chapterIdx - b.chapterIdx : a.paraIdx - b.paraIdx,
+      ),
+    [selectedBasket],
+  );
+
+  const selectedChapterCount = useMemo(
+    () => new Set(sortedBasket.map((s) => s.chapterIdx)).size,
+    [sortedBasket],
   );
 
   const selectedText = useMemo(() => {
-    if (!activeChapter || sortedSelectedIndices.length === 0) return '';
-    return sortedSelectedIndices
-      .map((i) => activeChapter.paragraphs[i])
-      .filter(Boolean)
-      .join('\n\n');
-  }, [activeChapter, sortedSelectedIndices]);
+    if (sortedBasket.length === 0) return '';
+    return sortedBasket.map((s) => s.text).join('\n\n');
+  }, [sortedBasket]);
 
   const selectedChars = selectedText.replace(/\s+/g, '').length;
 
+  const isParaSelected = (chapterIdx: number, paraIdx: number) =>
+    selectedBasket.some((s) => s.chapterIdx === chapterIdx && s.paraIdx === paraIdx);
+
   const toggleParagraph = (idx: number, shiftRange = false) => {
+    if (!activeChapter) return;
     if (shiftRange && lastSelectedIdx !== null) {
       const start = Math.min(lastSelectedIdx, idx);
       const end = Math.max(lastSelectedIdx, idx);
-      setSelectedIndices((prev) => {
-        const next = new Set(prev);
-        for (let i = start; i <= end; i += 1) next.add(i);
-        return Array.from(next);
+      setSelectedBasket((prev) => {
+        const next = [...prev];
+        for (let i = start; i <= end; i += 1) {
+          if (!next.some((s) => s.chapterIdx === activeChapterIdx && s.paraIdx === i)) {
+            const text = activeChapter.paragraphs[i];
+            if (text) {
+              next.push({
+                chapterIdx: activeChapterIdx,
+                paraIdx: i,
+                chapterTitle: activeChapter.title,
+                text,
+              });
+            }
+          }
+        }
+        return next;
       });
       setLastSelectedIdx(idx);
       return;
     }
 
-    setSelectedIndices((prev) => {
-      if (prev.includes(idx)) {
-        return prev.filter((i) => i !== idx);
+    setSelectedBasket((prev) => {
+      if (prev.some((s) => s.chapterIdx === activeChapterIdx && s.paraIdx === idx)) {
+        return prev.filter((s) => !(s.chapterIdx === activeChapterIdx && s.paraIdx === idx));
       }
-      return [...prev, idx];
+      const text = activeChapter.paragraphs[idx];
+      if (!text) return prev;
+      return [
+        ...prev,
+        {
+          chapterIdx: activeChapterIdx,
+          paraIdx: idx,
+          chapterTitle: activeChapter.title,
+          text,
+        },
+      ];
     });
     setLastSelectedIdx(idx);
   };
@@ -284,20 +439,67 @@ export const EbookImportModal: React.FC<Props> = ({
   const selectFirstThree = () => {
     if (!activeChapter) return;
     const count = Math.min(3, activeChapter.paragraphs.length);
-    const arr = Array.from({ length: count }, (_, i) => i);
-    setSelectedIndices(arr);
+    setSelectedBasket((prev) => {
+      const kept = prev.filter((s) => s.chapterIdx !== activeChapterIdx);
+      for (let i = 0; i < count; i += 1) {
+        kept.push({
+          chapterIdx: activeChapterIdx,
+          paraIdx: i,
+          chapterTitle: activeChapter.title,
+          text: activeChapter.paragraphs[i],
+        });
+      }
+      return kept;
+    });
     setLastSelectedIdx(count > 0 ? count - 1 : null);
   };
 
   const clearSelection = () => {
-    setSelectedIndices([]);
+    setSelectedBasket([]);
     setLastSelectedIdx(null);
   };
 
   const switchChapter = (idx: number) => {
     setActiveChapterIdx(idx);
-    setSelectedIndices([]);
+    // Keep cross-chapter basket intact; only reset shift-range pointer
     setLastSelectedIdx(null);
+    if (activeBook) {
+      setAnchorStore((prev) => {
+        const next: EbookAnchorStore = {
+          ...prev,
+          lastChapterIdx: { ...prev.lastChapterIdx, [activeBook.id]: idx },
+        };
+        saveAnchorStore(next);
+        return next;
+      });
+    }
+  };
+
+  const recordReadingAnchors = (reading: ClassicReading) => {
+    if (!activeBook || sortedBasket.length === 0) return;
+    setAnchorStore((prev) => {
+      const nextAnchors = { ...prev.anchors };
+      sortedBasket.forEach((item) => {
+        nextAnchors[`${activeBook.id}::${item.chapterIdx}::${item.paraIdx}`] = {
+          readingId: reading.id,
+          title: reading.title,
+        };
+      });
+      const next: EbookAnchorStore = {
+        lastChapterIdx: { ...prev.lastChapterIdx, [activeBook.id]: activeChapterIdx },
+        anchors: nextAnchors,
+      };
+      saveAnchorStore(next);
+      return next;
+    });
+  };
+
+  const buildTopicLabel = (chapterFallback: string) => {
+    if (selectedChapterCount > 1) {
+      const uniqueTitles = Array.from(new Set(sortedBasket.map((s) => s.chapterTitle)));
+      return `跨章对读（${uniqueTitles.slice(0, 2).join(' × ')}${uniqueTitles.length > 2 ? '…' : ''}）`;
+    }
+    return sortedBasket[0]?.chapterTitle || chapterFallback;
   };
 
   const handleGenerateAi = async () => {
@@ -316,12 +518,13 @@ export const EbookImportModal: React.FC<Props> = ({
     setError(null);
     const title = editTitle.trim() || activeBook.title;
     const author = editAuthor.trim() || activeBook.author;
+    const topicLabel = buildTopicLabel(activeChapter.title);
     try {
       await persistBookMeta(title, author);
       const reading = await generateCustomReadingWithAi(
         aiConfig,
         {
-          query: `${title} · ${activeChapter.title}`,
+          query: `${title} · ${topicLabel}`,
           authorHint: author,
           pastedText: selectedText,
           passageCount,
@@ -334,6 +537,7 @@ export const EbookImportModal: React.FC<Props> = ({
           );
         },
       );
+      recordReadingAnchors(reading);
       onReadingCreated(reading);
       onClose();
     } catch (err) {
@@ -353,14 +557,16 @@ export const EbookImportModal: React.FC<Props> = ({
     setError(null);
     const title = editTitle.trim() || activeBook.title;
     const author = editAuthor.trim() || activeBook.author;
+    const topicLabel = buildTopicLabel(activeChapter.title);
     try {
       await persistBookMeta(title, author);
       const reading = createOfflineCustomReading({
         workTitle: title,
-        title: activeChapter.title,
+        title: topicLabel,
         authorName: author,
         rawText: selectedText,
       });
+      recordReadingAnchors(reading);
       onReadingCreated(reading);
       onClose();
     } catch (err) {
@@ -669,6 +875,14 @@ export const EbookImportModal: React.FC<Props> = ({
                     {activeBook.chapters.map((ch, idx) => {
                       const isActive = idx === activeChapterIdx;
                       const hitCount = searchStats.byChapter.get(idx) ?? 0;
+                      const chapterAnchoredCount = ch.paragraphs.reduce(
+                        (sum, _, pIdx) =>
+                          sum + (anchorStore.anchors[`${activeBook.id}::${idx}::${pIdx}`] ? 1 : 0),
+                        0,
+                      );
+                      const chapterBasketCount = selectedBasket.filter(
+                        (s) => s.chapterIdx === idx,
+                      ).length;
                       return (
                         <button
                           key={ch.id}
@@ -684,15 +898,29 @@ export const EbookImportModal: React.FC<Props> = ({
                         >
                           <div className="min-w-0 flex-1">
                             <div className="truncate">{ch.title}</div>
-                            <div className="mt-0.5 text-[10px] font-normal text-[var(--text-muted)]">
-                              {ch.paragraphs.length} 段 · {formatCharCount(ch.charCount)}
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-normal text-[var(--text-muted)]">
+                              <span>
+                                {ch.paragraphs.length} 段 · {formatCharCount(ch.charCount)}
+                              </span>
+                              {chapterAnchoredCount > 0 && (
+                                <span className="text-[var(--accent-sage)]">
+                                  · 已读 {chapterAnchoredCount}
+                                </span>
+                              )}
                             </div>
                           </div>
-                          {hitCount > 0 && (
-                            <span className="shrink-0 rounded-full bg-[var(--accent-gold)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                              {hitCount}
-                            </span>
-                          )}
+                          <div className="flex shrink-0 items-center gap-1">
+                            {chapterBasketCount > 0 && (
+                              <span className="rounded-full bg-[var(--accent-ultramarine)] px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                                选{chapterBasketCount}
+                              </span>
+                            )}
+                            {hitCount > 0 && (
+                              <span className="rounded-full bg-[var(--accent-gold)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                {hitCount}
+                              </span>
+                            )}
+                          </div>
                         </button>
                       );
                     })}
@@ -710,7 +938,22 @@ export const EbookImportModal: React.FC<Props> = ({
                         点击单段勾选 · 按住 Shift 或点击「连选至此」快速选中连续段落
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGlossaryHighlight((v) => !v);
+                          setActiveGlossaryTerm(null);
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-medium transition ${
+                          glossaryHighlight
+                            ? 'border-[var(--accent-gold)]/55 bg-[color-mix(in_srgb,var(--accent-gold)_12%,var(--bg-surface))] text-[var(--accent-gold)]'
+                            : 'border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-secondary)]'
+                        }`}
+                        title="在电子书正文中自动匹配高亮哲学术语并支持点击浮窗查看"
+                      >
+                        <BookText className="h-3 w-3" /> 术语浮窗
+                      </button>
                       <button
                         type="button"
                         onClick={selectFirstThree}
@@ -721,7 +964,7 @@ export const EbookImportModal: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={clearSelection}
-                        disabled={selectedIndices.length === 0}
+                        disabled={selectedBasket.length === 0}
                         className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:border-[var(--accent-terracotta)] hover:text-[var(--accent-terracotta)] disabled:opacity-40"
                       >
                         清空选段
@@ -729,9 +972,49 @@ export const EbookImportModal: React.FC<Props> = ({
                     </div>
                   </div>
 
+                  {activeGlossaryTerm && (
+                    <div className="mx-4 mt-3 rounded-2xl border border-[var(--accent-gold)]/45 bg-[var(--bg-surface)] p-3.5 text-xs shadow-sm sm:mx-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="font-serif-editorial text-sm font-bold text-[var(--text-primary)]">
+                            {activeGlossaryTerm.term}
+                          </span>
+                          <span className="ml-2 italic text-[var(--accent-gold)]">
+                            {activeGlossaryTerm.original}
+                          </span>
+                          <span className="ml-2 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                            {activeGlossaryTerm.language}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveGlossaryTerm(null)}
+                          className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          aria-label="关闭术语释义"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="mt-1.5 leading-relaxed text-[var(--text-secondary)]">
+                        {activeGlossaryTerm.definition}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+                        <span>词源：{activeGlossaryTerm.etymology}</span>
+                        <Link
+                          to={`/glossary?q=${encodeURIComponent(activeGlossaryTerm.term)}`}
+                          onClick={onClose}
+                          className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent-gold)] hover:underline"
+                        >
+                          在词典查看 <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4 sm:px-5">
                     {activeChapter?.paragraphs.map((para, idx) => {
-                      const isSelected = selectedIndices.includes(idx);
+                      const isSelected = isParaSelected(activeChapterIdx, idx);
+                      const anchor = anchorStore.anchors[`${activeBook.id}::${activeChapterIdx}::${idx}`];
                       const hasSearchHit =
                         searchQuery.trim().length > 0 &&
                         para.toLowerCase().includes(searchQuery.trim().toLowerCase());
@@ -769,6 +1052,19 @@ export const EbookImportModal: React.FC<Props> = ({
                                 第 {idx + 1} 段
                               </span>
                               <span>· {para.length} 字</span>
+                              {anchor && (
+                                <Link
+                                  to={`/reader/${anchor.readingId}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onClose();
+                                  }}
+                                  className="inline-flex items-center gap-0.5 rounded-full bg-[color-mix(in_srgb,var(--accent-sage)_16%,transparent)] px-2 py-0.5 font-semibold text-[var(--accent-sage)] hover:underline"
+                                  title={`跳转到细读：${anchor.title}`}
+                                >
+                                  已细读 <ArrowUpRight className="h-2.5 w-2.5" />
+                                </Link>
+                              )}
                             </div>
 
                             {canRangeSelect && (
@@ -782,7 +1078,7 @@ export const EbookImportModal: React.FC<Props> = ({
                             )}
                           </div>
                           <p className="prose-philosophy text-[13.5px] leading-relaxed text-[var(--text-primary)] sm:text-[14px]">
-                            {renderHighlightedText(para, searchQuery)}
+                            {renderParagraphContent(para, searchQuery, glossaryHighlight, setActiveGlossaryTerm)}
                           </p>
                         </div>
                       );
@@ -795,7 +1091,9 @@ export const EbookImportModal: React.FC<Props> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3 sm:px-6">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold text-[var(--text-primary)]">
-                    已选 {sortedSelectedIndices.length} 段 · 共 {selectedChars} 字
+                    已选 {sortedBasket.length} 段
+                    {selectedChapterCount > 1 ? `（跨 ${selectedChapterCount} 章）` : ''}
+                    {' '}· 共 {selectedChars} 字
                   </span>
                   <span
                     className="rounded-full px-2 py-0.5 text-[10px] font-medium"
@@ -823,6 +1121,30 @@ export const EbookImportModal: React.FC<Props> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sortedBasket.length === 0}
+                    onClick={() =>
+                      void naturalAudio.speakText(
+                        '__ebook_sel__',
+                        selectedText.slice(0, 1200),
+                        'zh-CN',
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-xl border border-[var(--accent-sage)]/45 bg-[color-mix(in_srgb,var(--accent-sage)_10%,var(--bg-surface))] px-3 py-2 text-xs font-medium text-[var(--accent-sage)] transition hover:border-[var(--accent-sage)] disabled:opacity-45"
+                    title="使用右上角自然人声试听所选段落"
+                  >
+                    {narratingId === '__ebook_sel__' ? (
+                      <>
+                        <Square className="h-3 w-3" /> 停止朗读
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5" /> 自然朗读所选
+                      </>
+                    )}
+                  </button>
+
                   {/* Passage count picker */}
                   <div className="inline-flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-0.5 text-[11px]">
                     {([3, 4] as const).map((cnt) => (
@@ -843,7 +1165,7 @@ export const EbookImportModal: React.FC<Props> = ({
 
                   <button
                     type="button"
-                    disabled={selectedIndices.length === 0 || generatingAi}
+                    disabled={sortedBasket.length === 0 || generatingAi}
                     onClick={() => void handleGenerateOffline()}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-ultramarine)]/50 bg-[color-mix(in_srgb,var(--accent-ultramarine)_10%,var(--bg-surface))] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ultramarine)] transition hover:bg-[var(--accent-ultramarine)] hover:text-white disabled:opacity-45"
                   >
@@ -852,7 +1174,7 @@ export const EbookImportModal: React.FC<Props> = ({
 
                   <button
                     type="button"
-                    disabled={selectedIndices.length === 0 || generatingAi}
+                    disabled={sortedBasket.length === 0 || generatingAi}
                     onClick={() => void handleGenerateAi()}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-gold)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-92 disabled:opacity-45"
                   >

@@ -28,8 +28,10 @@ export default defineConfig({
           if (id.includes('/src/data/quizzes')) return 'data-quizzes';
           if (id.includes('/src/data/agoraDebates')) return 'data-agora';
           if (id.includes('/src/data/culturalResonanceDeep')) return 'data-resonance';
+          if (id.includes('/src/data/thematicPathways')) return 'data-resonance';
           if (id.includes('/src/data/artworksCatalog')) return 'data-artworks';
           if (id.includes('/src/data/culturalEchoes')) return 'data-cultural';
+          if (id.includes('/src/data/resonanceReadings')) return 'data-resonance-readings';
           if (id.includes('/src/data/classicReadings')) return 'data-readings';
           if (id.includes('/src/data/gamesData')) return 'data-games';
         },

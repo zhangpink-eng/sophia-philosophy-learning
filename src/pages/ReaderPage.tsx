@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpenText,
@@ -9,7 +9,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { CLASSIC_READINGS, CLASSIC_READING_MAP } from '../data/classicReadings';
+import { CLASSIC_READINGS, CLASSIC_READING_MAP, PHILOSOPHY_READINGS, RESONANCE_READINGS } from '../data/classicReadings';
 import { ERAS } from '../data/eras';
 import { useStudy } from '../context/StudyContext';
 import { CloseReadingStudio } from '../components/reader/CloseReadingStudio';
@@ -19,6 +19,7 @@ import { listEbooks } from '../services/ebookParser';
 
 export const ReaderPage: React.FC = () => {
   const { readingId } = useParams<{ readingId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const {
     completedReadings,
@@ -30,11 +31,31 @@ export const ReaderPage: React.FC = () => {
   } = useStudy();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [prefill, setPrefill] = useState<{
+    title?: string;
+    author?: string;
+    angle?: string;
+    echoKey?: string;
+  } | null>(null);
   const [ebookModalOpen, setEbookModalOpen] = useState(false);
   const [ebookCount, setEbookCount] = useState(0);
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'builtin' | 'custom'>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'builtin' | 'resonance' | 'custom'>('all');
   const [diffFilter, setDiffFilter] = useState<'all' | '入门' | '进阶' | '硬核'>('all');
   const [eraFilter, setEraFilter] = useState<string>('all');
+
+  useEffect(() => {
+    const expandTitle = searchParams.get('expandTitle');
+    if (expandTitle) {
+      setPrefill({
+        title: expandTitle,
+        author: searchParams.get('expandAuthor') ?? '',
+        angle: searchParams.get('expandAngle') ?? '',
+        echoKey: searchParams.get('echoKey') ?? '',
+      });
+      setModalOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +102,8 @@ export const ReaderPage: React.FC = () => {
   }
 
   const filtered = allReadings.filter((r) => {
-    if (sourceFilter === 'builtin' && r.isCustom) return false;
+    if (sourceFilter === 'builtin' && (r.isCustom || r.category === 'resonance')) return false;
+    if (sourceFilter === 'resonance' && r.category !== 'resonance') return false;
     if (sourceFilter === 'custom' && !r.isCustom) return false;
     if (diffFilter !== 'all' && r.difficulty !== diffFilter) return false;
     if (eraFilter !== 'all' && r.eraId !== eraFilter) return false;
@@ -97,13 +119,13 @@ export const ReaderPage: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-gold)]/40 bg-[color-mix(in_srgb,var(--accent-gold)_12%,var(--bg-surface))] px-3 py-1 text-[11px] font-semibold text-[var(--accent-gold)]">
-              <BookOpenText className="h-3.5 w-3.5" /> V4.0 经典细读室 · Close Reading Studio
+              <BookOpenText className="h-3.5 w-3.5" /> V4.5 经典细读室 · Close Reading Studio
             </div>
             <h1 className="font-serif-editorial mt-4 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-              逐段拆开原著骨架，真正读懂哲学经典
+              逐段拆开原著骨架，真正读懂哲学与跨界经典
             </h1>
             <p className="prose-philosophy mt-3 text-sm text-[var(--text-secondary)] sm:text-base">
-              左栏呈献精译与原语双语对照，右栏实时拆解<strong>「逻辑拆骨 · 原语考据 · 隐形对手 · 细读微检」</strong>。内置 <strong>12 篇全史精选章节</strong>，也支持你随时输入<strong>任意书名或主题</strong>手动扩展精读片段！
+              左栏呈献精译与原语双语对照，右栏实时拆解<strong>「逻辑拆骨 · 原语考据 · 隐形对手 · 细读微检」</strong>。内置 <strong>{PHILOSOPHY_READINGS.length} 篇哲学原典 + {RESONANCE_READINGS.length} 篇文明共振跨界原典</strong>，并支持上传整本电子书（术语浮窗 + 跨章对读 + 已细读锚点）！
             </p>
           </div>
 
@@ -135,10 +157,10 @@ export const ReaderPage: React.FC = () => {
         {/* KPIs */}
         <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { label: '内置精选经典', value: `${CLASSIC_READINGS.length} 篇`, color: 'var(--accent-terracotta)' },
-            { label: '自选扩展篇章', value: `${customReadings.length} 篇`, color: 'var(--accent-plum)' },
+            { label: '哲学原典精选', value: `${PHILOSOPHY_READINGS.length} 篇`, color: 'var(--accent-terracotta)' },
+            { label: '跨界共振原典', value: `${RESONANCE_READINGS.length} 篇`, color: 'var(--accent-plum)' },
             { label: '已完成精读', value: `${completedReadings.length} 篇`, color: 'var(--accent-sage)' },
-            { label: '逐段个人批注', value: `${annotationCount} 条`, color: 'var(--accent-ultramarine)' },
+            { label: '批注 / 自选扩展', value: `${annotationCount} / ${customReadings.length}`, color: 'var(--accent-ultramarine)' },
           ].map((stat) => (
             <div key={stat.label} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-page)]/80 p-3.5">
               <div className="text-[11px] text-[var(--text-muted)]">{stat.label}</div>
@@ -155,7 +177,8 @@ export const ReaderPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all' as const, label: `全部（${allReadings.length}）` },
-            { id: 'builtin' as const, label: `精选经典（${CLASSIC_READINGS.length}）` },
+            { id: 'builtin' as const, label: `哲学原典（${PHILOSOPHY_READINGS.length}）` },
+            { id: 'resonance' as const, label: `跨界共振（${RESONANCE_READINGS.length}）` },
             { id: 'custom' as const, label: `自选扩展（${customReadings.length}）` },
           ].map((tab) => (
             <button
@@ -240,6 +263,10 @@ export const ReaderPage: React.FC = () => {
                         <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--accent-plum)_14%,transparent)] px-2 py-0.5 font-semibold text-[var(--accent-plum)]">
                           <Sparkles className="h-2.5 w-2.5" /> 自选扩展
                         </span>
+                      ) : r.category === 'resonance' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--accent-sage)_15%,transparent)] px-2 py-0.5 font-semibold text-[var(--accent-sage)]">
+                          <Sparkles className="h-2.5 w-2.5" /> 跨界共振
+                        </span>
                       ) : isGuided ? (
                         <span className="rounded-full bg-[color-mix(in_srgb,var(--accent-ultramarine)_14%,transparent)] px-2 py-0.5 font-semibold text-[var(--accent-ultramarine)]">
                           短引精析
@@ -307,7 +334,11 @@ export const ReaderPage: React.FC = () => {
 
       <CustomReadingModal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        prefill={prefill}
+        onClose={() => {
+          setModalOpen(false);
+          setPrefill(null);
+        }}
         onCreated={(reading) => {
           addCustomReading(reading);
           navigate(`/reader/${reading.id}`);

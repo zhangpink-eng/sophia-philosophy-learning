@@ -22,6 +22,11 @@ import { EXPERIMENT_MAP } from '../../data/experiments';
 import { useStudy } from '../../context/StudyContext';
 import { isAiConfigured, loadAiConfig, type AiConfig } from '../../services/aiClient';
 import { enrichCustomReadingWithAi } from '../../services/readingGenerator';
+import {
+  getAudioSnapshot,
+  naturalAudio,
+  subscribeAudioState,
+} from '../../services/naturalAudio';
 import { RichPhilosophyText } from '../reading/RichPhilosophyText';
 import { SocraticChatDrawer } from '../agora/SocraticChatDrawer';
 import { AiSettingsModal } from '../agora/AiSettingsModal';
@@ -32,16 +37,6 @@ interface Props {
 }
 
 type ViewMode = 'annotated' | 'bilingual' | 'immersive';
-
-function mapLangCode(lang?: string): string {
-  if (!lang) return 'en-US';
-  if (lang.includes('德')) return 'de-DE';
-  if (lang.includes('法')) return 'fr-FR';
-  if (lang.includes('希腊')) return 'el-GR';
-  if (lang.includes('拉丁')) return 'it-IT';
-  if (lang.includes('中') || lang.includes('汉')) return 'zh-CN';
-  return 'en-US';
-}
 
 function buildFallbackPhilosopher(reading: ClassicReading): Philosopher {
   return {
@@ -82,7 +77,7 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
 
   const [viewMode, setViewMode] = useState<ViewMode>('bilingual');
   const [activeIdx, setActiveIdx] = useState(0);
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [speakingId, setSpeakingId] = useState<string | null>(() => getAudioSnapshot().narratingId);
   const [pickedOption, setPickedOption] = useState<Record<string, number>>({});
   const [chatOpen, setChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -91,21 +86,26 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
   const [enrichProgress, setEnrichProgress] = useState<string | null>(null);
   const [enrichError, setEnrichError] = useState<string | null>(null);
 
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = true;
   const isDone = completedReadings.includes(reading.id);
   const live = isAiConfigured(config);
+
+  useEffect(() => {
+    return subscribeAudioState(() => {
+      setSpeakingId(getAudioSnapshot().narratingId);
+    });
+  }, []);
 
   useEffect(() => {
     setActiveIdx(0);
     setPickedOption({});
     setEnrichProgress(null);
     setEnrichError(null);
-    if (canSpeak) window.speechSynthesis.cancel();
-    setSpeakingId(null);
+    naturalAudio.stopNarration();
     return () => {
-      if (canSpeak) window.speechSynthesis.cancel();
+      naturalAudio.stopNarration();
     };
-  }, [canSpeak, reading.id]);
+  }, [reading.id]);
 
   const passage = reading.passages[activeIdx] ?? reading.passages[0];
   const annKey = `${reading.id}::${passage.id}`;
@@ -117,20 +117,27 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
   const linkedExp = reading.relatedExperimentId ? EXPERIMENT_MAP[reading.relatedExperimentId] : undefined;
 
   const handleToggleSpeak = (pid: string, text: string, lang?: string) => {
-    if (!canSpeak) return;
-    if (speakingId === pid) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(null);
+    void naturalAudio.speakText(pid, text, lang ?? 'zh-CN');
+  };
+
+  const handleReadAllPassages = () => {
+    const anyCurrentPlaying = reading.passages.some((p) => p.id === speakingId);
+    if (anyCurrentPlaying) {
+      naturalAudio.stopNarration();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = mapLangCode(lang ?? reading.originalLang);
-    utter.rate = 0.9;
-    utter.onend = () => setSpeakingId((cur) => (cur === pid ? null : cur));
-    utter.onerror = () => setSpeakingId((cur) => (cur === pid ? null : cur));
-    setSpeakingId(pid);
-    window.speechSynthesis.speak(utter);
+    naturalAudio.speakQueue(
+      reading.passages.map((p) => ({
+        id: p.id,
+        text: p.chinese.replace(/\[\[[^|]+\|([^\]]+)\]\]/g, '$1'),
+        lang: '中文',
+      })),
+      (activeId) => {
+        if (!activeId) return;
+        const foundIdx = reading.passages.findIndex((p) => p.id === activeId);
+        if (foundIdx >= 0) setActiveIdx(foundIdx);
+      },
+    );
   };
 
   const handleEnrich = async () => {
@@ -293,6 +300,30 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
                 <Sparkles className="h-3 w-3" /> 跨界解码
               </Link>
             )}
+            {(reading.category === 'resonance' || reading.sourceEchoKey) && !reading.relatedDecoderId && (
+              <Link
+                to="/resonance"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-sage)]/40 bg-[var(--bg-page)] px-2.5 py-1 text-[var(--accent-sage)] hover:border-[var(--accent-sage)]"
+              >
+                <Sparkles className="h-3 w-3" /> 回到文明共振馆
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleReadAllPassages}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-ultramarine)]/40 bg-[color-mix(in_srgb,var(--accent-ultramarine)_9%,var(--bg-surface))] px-2.5 py-1 font-medium text-[var(--accent-ultramarine)] hover:border-[var(--accent-ultramarine)]"
+              title="使用右上角自然人声连续朗读全文（自动压低背景配乐）"
+            >
+              {reading.passages.some((p) => p.id === speakingId) ? (
+                <>
+                  <Square className="h-3 w-3" /> 停止朗读
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3 w-3" /> 自然朗读全文
+                </>
+              )}
+            </button>
           </div>
         </div>
 
@@ -506,6 +537,34 @@ export const CloseReadingStudio: React.FC<Props> = ({ reading, onUpdated }) => {
                     <RichPhilosophyText text={passage.hiddenTarget} />
                   </p>
                 </div>
+
+                {/* Optional Philosophy Anchor for Cross-Domain Resonance Readings */}
+                {reading.philosophyAnchor && (
+                  <div className="space-y-2 rounded-2xl border border-[var(--accent-sage)]/35 bg-[color-mix(in_srgb,var(--accent-sage)_8%,var(--bg-surface))] p-3.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-sage)]">
+                        <Sparkles className="h-3.5 w-3.5" /> 哲学对照锚点 · {reading.philosophyAnchor.thinkerName}
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        {reading.philosophyAnchor.work}
+                      </span>
+                    </div>
+                    <blockquote className="border-l-2 border-[var(--accent-sage)]/60 pl-2.5 font-serif-editorial italic leading-relaxed text-[var(--text-primary)]">
+                      “{reading.philosophyAnchor.quote}”
+                    </blockquote>
+                    <p className="leading-relaxed text-[var(--text-secondary)]">
+                      <RichPhilosophyText text={reading.philosophyAnchor.bridgeNote} />
+                    </p>
+                    {PHILOSOPHER_MAP[reading.philosophyAnchor.thinkerId] && (
+                      <Link
+                        to={`/philosopher/${reading.philosophyAnchor.thinkerId}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--accent-sage)] hover:underline"
+                      >
+                        精读{reading.philosophyAnchor.thinkerName}档案 <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    )}
+                  </div>
+                )}
 
                 {/* 4. Micro Check */}
                 {passage.microCheck && (

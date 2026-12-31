@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useStudy } from '../../context/StudyContext';
 import { PHILOSOPHERS } from '../../data/philosophers';
+import { AmbientAudioControl } from './AmbientAudioControl';
 
 export const Navbar: React.FC = () => {
   const {
@@ -64,7 +65,7 @@ export const Navbar: React.FC = () => {
               爱智之径
             </div>
             <div className="text-[10px] tracking-[0.14em] text-[var(--text-muted)] uppercase">
-              Sophia · V4.0
+              Sophia · V4.5
             </div>
           </div>
         </Link>
@@ -164,6 +165,8 @@ export const Navbar: React.FC = () => {
               </span>
             )}
           </button>
+
+          <AmbientAudioControl />
 
           <button
             type="button"

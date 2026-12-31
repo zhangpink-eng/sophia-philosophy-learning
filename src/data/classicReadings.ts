@@ -1,6 +1,9 @@
 import type { ClassicReading } from '../types/philosophy';
+import { RESONANCE_READINGS } from './resonanceReadings';
 
-export const CLASSIC_READINGS: ClassicReading[] = [
+export { RESONANCE_READINGS };
+
+export const PHILOSOPHY_READINGS: ClassicReading[] = [
   {
     id: 'plato-cave',
     title: '洞穴寓言：感官阴影与灵魂转向',
@@ -1625,6 +1628,11 @@ export const CLASSIC_READINGS: ClassicReading[] = [
       },
     ],
   },
+];
+
+export const CLASSIC_READINGS: ClassicReading[] = [
+  ...PHILOSOPHY_READINGS,
+  ...RESONANCE_READINGS,
 ];
 
 export const CLASSIC_READING_MAP: Record<string, ClassicReading> = Object.fromEntries(

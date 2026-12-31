@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BookPlus, FileText, Loader2, Settings2, Sparkles, X } from 'lucide-react';
 import type { ClassicReading } from '../../types/philosophy';
 import { isAiConfigured, loadAiConfig, type AiConfig } from '../../services/aiClient';
@@ -12,6 +12,12 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onCreated: (reading: ClassicReading) => void;
+  prefill?: {
+    title?: string;
+    author?: string;
+    angle?: string;
+    echoKey?: string;
+  } | null;
 }
 
 const PRESET_TOPICS = [
@@ -23,7 +29,7 @@ const PRESET_TOPICS = [
   { query: '《规训与惩罚》全景敞视主义核心精析', author: '福柯' },
 ];
 
-export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated }) => {
+export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated, prefill }) => {
   const [config, setConfig] = useState<AiConfig>(() => loadAiConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mode, setMode] = useState<'ai' | 'offline'>('ai');
@@ -33,6 +39,7 @@ export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated }
   const [authorHint, setAuthorHint] = useState('');
   const [pastedText, setPastedText] = useState('');
   const [passageCount, setPassageCount] = useState<3 | 4>(3);
+  const [sourceEchoKey, setSourceEchoKey] = useState<string | undefined>(undefined);
 
   // Offline mode fields
   const [offWorkTitle, setOffWorkTitle] = useState('');
@@ -43,6 +50,20 @@ export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated }
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !prefill?.title) return;
+    const baseQuery = prefill.angle
+      ? `${prefill.title}（哲学切入：${prefill.angle}）`
+      : prefill.title;
+    setQuery(baseQuery);
+    setAuthorHint(prefill.author ?? '');
+    setOffWorkTitle(prefill.title);
+    setOffAuthor(prefill.author ?? '');
+    setSourceEchoKey(prefill.echoKey || undefined);
+    setMode('ai');
+    setError(null);
+  }, [open, prefill]);
 
   if (!open) return null;
 
@@ -67,10 +88,15 @@ export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated }
         pastedText,
         passageCount,
       });
+      if (sourceEchoKey) {
+        reading.sourceEchoKey = sourceEchoKey;
+        reading.category = 'resonance';
+      }
       onCreated(reading);
       setQuery('');
       setAuthorHint('');
       setPastedText('');
+      setSourceEchoKey(undefined);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : '生成精读片段失败，请重试。');
@@ -90,11 +116,16 @@ export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated }
         originalLang: offLang,
         rawText: offRawText,
       });
+      if (sourceEchoKey) {
+        reading.sourceEchoKey = sourceEchoKey;
+        reading.category = 'resonance';
+      }
       onCreated(reading);
       setOffWorkTitle('');
       setOffTitle('');
       setOffAuthor('');
       setOffRawText('');
+      setSourceEchoKey(undefined);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : '创建离线精读篇目失败。');
@@ -338,7 +369,7 @@ export const CustomReadingModal: React.FC<Props> = ({ open, onClose, onCreated }
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-[var(--text-secondary)]">
-                    原著正文（空行分段，最多切 6 段） <span className="text-[var(--accent-terracotta)]">*</span>
+                    原著正文（空行分段，最多切 12 段） <span className="text-[var(--accent-terracotta)]">*</span>
                   </label>
                   <textarea
                     required

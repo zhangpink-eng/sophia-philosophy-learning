@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, FlaskConical, Image as ImageIcon, Music2, Quote, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpenText, ChevronDown, FlaskConical, Image as ImageIcon, Music2, Quote, Sparkles } from 'lucide-react';
 import type { CulturalEcho } from '../../types/philosophy';
 import { CULTURAL_DOMAIN_META } from '../../data/culturalEchoes';
 import { ARTWORK_MAP } from '../../data/artworksCatalog';
 import { PHILOSOPHER_MAP } from '../../data/philosophers';
 import { EXPERIMENT_MAP } from '../../data/experiments';
+import { CLASSIC_READING_MAP } from '../../data/classicReadings';
+import { useStudy } from '../../context/StudyContext';
 import { RichPhilosophyText } from '../reading/RichPhilosophyText';
 import { ArtworkPreviewModal } from './ArtworkPreviewModal';
 
@@ -24,9 +26,22 @@ export const CulturalEchoCard: React.FC<CulturalEchoCardProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const { customReadings } = useStudy();
   const meta = CULTURAL_DOMAIN_META[echo.domain];
   const artwork = echo.artworkId ? ARTWORK_MAP[echo.artworkId] : undefined;
   const isAudioArtwork = Boolean(artwork?.audioMotif);
+  const echoKey = `${echo.domain}::${echo.title}`;
+  const builtInReading = echo.relatedReadingId ? CLASSIC_READING_MAP[echo.relatedReadingId] : undefined;
+  const customMatchedReading = !builtInReading
+    ? customReadings.find((r) => r.sourceEchoKey === echoKey)
+    : undefined;
+  const linkedReading = builtInReading ?? customMatchedReading;
+  const expandUrl = `/reader?${new URLSearchParams({
+    expandTitle: echo.title,
+    expandAuthor: echo.creatorOrYear.split('·')[0].trim(),
+    expandAngle: echo.connection.replace(/\[\[[^|]+\|([^\]]+)\]\]/g, '$1').slice(0, 120),
+    echoKey,
+  }).toString()}`;
 
   const hasDetail = Boolean(
     echo.scene ||
@@ -90,19 +105,39 @@ export const CulturalEchoCard: React.FC<CulturalEchoCardProps> = ({
         </p>
       </button>
 
-      {artwork && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setPreviewOpen(true);
-          }}
-          className="mt-2.5 inline-flex items-center gap-1 rounded-lg border border-[var(--accent-sage)]/35 bg-[color-mix(in_srgb,var(--accent-sage)_10%,var(--bg-surface))] px-2 py-1 text-[10px] font-semibold text-[var(--accent-sage)] transition hover:border-[var(--accent-sage)]"
-        >
-          {isAudioArtwork ? <Music2 className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
-          {isAudioArtwork ? `试听：${artwork.title.split('《')[0].slice(0, 6)}动机` : `预览：${artwork.title}`}
-        </button>
-      )}
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        {artwork && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPreviewOpen(true);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-sage)]/35 bg-[color-mix(in_srgb,var(--accent-sage)_10%,var(--bg-surface))] px-2 py-1 text-[10px] font-semibold text-[var(--accent-sage)] transition hover:border-[var(--accent-sage)]"
+          >
+            {isAudioArtwork ? <Music2 className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+            {isAudioArtwork ? `试听：${artwork.title.split('《')[0].slice(0, 6)}动机` : `预览：${artwork.title}`}
+          </button>
+        )}
+        {linkedReading ? (
+          <Link
+            to={`/reader/${linkedReading.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-gold)]/45 bg-[color-mix(in_srgb,var(--accent-gold)_11%,var(--bg-surface))] px-2 py-1 text-[10px] font-semibold text-[var(--accent-gold)] transition hover:border-[var(--accent-gold)]"
+          >
+            <BookOpenText className="h-3 w-3" />
+            {builtInReading ? '进入原著细读' : '查看已生成细读'}
+          </Link>
+        ) : (
+          <Link
+            to={expandUrl}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] px-2 py-1 text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+          >
+            <Sparkles className="h-3 w-3" /> 拓展为细读
+          </Link>
+        )}
+      </div>
 
       {expanded && hasDetail && (
         <div className="animate-fade-up mt-3.5 space-y-3 border-t border-[var(--border-color)] pt-3.5 text-xs">
@@ -151,6 +186,13 @@ export const CulturalEchoCard: React.FC<CulturalEchoCardProps> = ({
               <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent-gold)]" />
               <span>“{echo.quote}”</span>
             </blockquote>
+          )}
+
+          {echo.recommendedChapter && (
+            <div className="rounded-lg border border-[var(--accent-gold)]/25 bg-[color-mix(in_srgb,var(--accent-gold)_7%,var(--bg-surface))] px-3 py-2 text-[11px] text-[var(--text-primary)]">
+              <span className="font-semibold text-[var(--accent-gold)]">章节导引：</span>
+              {echo.recommendedChapter}
+            </div>
           )}
 
           {(visiblePhilosophers.length > 0 || experiment || artwork) && (

@@ -464,6 +464,7 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     overview:
       '1999 年上映的《黑客帝国》之所以震撼全球，是因为它用赛博朋克动作戏的外壳，无意间串起了一条从柏拉图洞穴、笛卡尔恶魔、诺齐克经验机器到福柯规训与查尔默斯虚拟实在的完整哲学脉络。点击下方五个切面，逐层解码电影背后隐藏的思想机关。',
     compareIds: ['plato', 'descartes', 'chalmers'],
+    relatedReadingId: 'plato-cave',
     layers: [
       {
         id: 'matrix-plato',
@@ -532,6 +533,7 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     overview:
       '从米利都的日食观测到今天的大语言模型，科学每一次跨栏都在逼问同一件事：“我们以为牢不可破的真理基础，是不是又该推倒重来了？”沿着这五个转折点，你会看见哲学与科学两千六百年的双人舞。',
     compareIds: ['popper', 'kuhn'],
+    relatedReadingId: 'res-origin-of-species',
     layers: [
       {
         id: 'sci-thales',
@@ -595,6 +597,7 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     overview:
       '读不懂中世纪哲学，就只能把《神曲》当成奇幻鬼神游记；一旦戴上亚里士多德、普罗提诺、奥古斯丁与阿奎那的四副哲学眼镜，你会震撼于这座用诗行砌成的精密宇宙伦理大厦。',
     compareIds: ['augustine', 'aquinas'],
+    relatedReadingId: 'res-divine-comedy',
     layers: [
       {
         id: 'dante-aristotle',
@@ -648,6 +651,7 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     overview:
       '从霍布斯对秩序的渴望，到福柯揭示隐蔽监控、阿多诺解剖娱乐麻醉、阿伦特警告平庸服从，再到哈贝马斯呼唤重振理性讨论——这五位哲学家联手拼出了一张看透现代社会与算法平台的 X 光片。',
     compareIds: ['foucault', 'habermas', 'arendt'],
+    relatedReadingId: 'arendt-eichmann',
     layers: [
       {
         id: 'alg-hobbes',
@@ -708,6 +712,7 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     overview:
       '两千多年来，西方文明围绕“理性论证”与“超越信仰”上演过五次截然不同的姿态切换：从借神谕开启自省、用逻辑筑起神学教堂，到以生命代价打破教条、孤勇跃入不确定信仰，最终在多元社会里学会相互倾听。',
     compareIds: ['aquinas', 'spinoza', 'kierkegaard'],
+    relatedReadingId: 'res-job-theodicy',
     layers: [
       {
         id: 'fr-socrates',
@@ -769,6 +774,7 @@ export const CULTURAL_DECODERS: CulturalDecoderCase[] = [
     overview:
       '很少有哪条思想脉络像政治哲学这样深刻地改写人类现实命运。从英国内战废墟出发，历经《独立宣言》、法国大革命的烈火与断头台、工业时代的平权请愿，直到二战后的正义重建——点击五个切面，看懂现代民主宪政的底层图纸。',
     compareIds: ['hobbes', 'locke', 'rousseau'],
+    relatedReadingId: 'kant-enlightenment',
     layers: [
       {
         id: 'rev-hobbes',

@@ -119,6 +119,8 @@ export interface CulturalEcho {
   relatedPhilosopherIds?: string[];
   relatedExperimentId?: string;
   artworkId?: string;
+  relatedReadingId?: string;
+  recommendedChapter?: string;
 }
 
 export interface EraCulturalPack {
@@ -169,8 +171,32 @@ export interface CulturalDecoderCase {
   hook: string;
   overview: string;
   compareIds?: string[];
+  relatedReadingId?: string;
   layers: DecoderLayer[];
   synthesisQuestion: string;
+}
+
+export interface ThematicPathwayStage {
+  eraLabel: string;
+  title: string;
+  summary: string;
+  philosopherId?: string;
+  readingId?: string;
+  artworkId?: string;
+}
+
+export interface ThematicPathway {
+  id: string;
+  title: string;
+  subtitle: string;
+  coreQuestion: string;
+  accentVar: string;
+  philosopherIds: string[];
+  readingIds: string[];
+  experimentIds: string[];
+  artworkIds: string[];
+  decoderIds: string[];
+  stages: ThematicPathwayStage[];
 }
 
 export interface ReadingMicroCheck {
@@ -221,6 +247,16 @@ export interface ClassicReading {
   readingTips: string;
   relatedExperimentId?: string;
   relatedDecoderId?: string;
+  category?: 'philosophy' | 'resonance';
+  resonanceDomain?: CulturalDomain;
+  sourceEchoKey?: string;
+  philosophyAnchor?: {
+    thinkerId: string;
+    thinkerName: string;
+    work: string;
+    quote: string;
+    bridgeNote: string;
+  };
   passages: ReadingPassage[];
   isCustom?: boolean;
   createdAt?: number;

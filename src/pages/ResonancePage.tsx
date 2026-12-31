@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
+  BookOpenText,
   Compass,
+  FlaskConical,
   Globe2,
   Image as ImageIcon,
   Layers,
   Music2,
+  Route as RouteIcon,
   ScrollText,
   Sparkles,
 } from 'lucide-react';
@@ -14,13 +17,16 @@ import type { CulturalDomain } from '../types/philosophy';
 import { ERAS } from '../data/eras';
 import { PHILOSOPHER_MAP } from '../data/philosophers';
 import { GLOSSARY_MAP } from '../data/glossary';
+import { EXPERIMENT_MAP } from '../data/experiments';
+import { CLASSIC_READING_MAP } from '../data/classicReadings';
 import { CULTURAL_DOMAIN_META, ERA_CULTURAL_RESONANCE } from '../data/culturalEchoes';
-import { ARTWORKS_CATALOG } from '../data/artworksCatalog';
+import { ARTWORK_MAP, ARTWORKS_CATALOG } from '../data/artworksCatalog';
 import {
   CULTURAL_DECODERS,
   CULTURAL_DECODER_MAP,
   DOMAIN_EVOLUTION_TRACKS,
 } from '../data/culturalResonanceDeep';
+import { THEMATIC_PATHWAYS } from '../data/thematicPathways';
 import { CulturalEchoCard } from '../components/resonance/CulturalEchoCard';
 import { CulturalDecoderViewer } from '../components/resonance/CulturalDecoderViewer';
 import { ArtworkPreviewModal } from '../components/resonance/ArtworkPreviewModal';
@@ -28,7 +34,7 @@ import { RichPhilosophyText } from '../components/reading/RichPhilosophyText';
 
 const DOMAIN_ORDER: CulturalDomain[] = ['literature', 'art', 'history', 'science', 'religion'];
 
-type ResonanceTab = 'decoders' | 'timeline' | 'tracks';
+type ResonanceTab = 'decoders' | 'pathways' | 'timeline' | 'tracks';
 
 export const ResonancePage: React.FC = () => {
   const { decoderId } = useParams<{ decoderId: string }>();
@@ -36,6 +42,7 @@ export const ResonancePage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<ResonanceTab>('decoders');
   const [selectedDecoderId, setSelectedDecoderId] = useState<string>(CULTURAL_DECODERS[0].id);
+  const [selectedPathwayId, setSelectedPathwayId] = useState<string>(THEMATIC_PATHWAYS[0].id);
   const [timelineDomain, setTimelineDomain] = useState<'all' | CulturalDomain>('all');
   const [trackDomain, setTrackDomain] = useState<CulturalDomain>('literature');
   const [galleryPreviewId, setGalleryPreviewId] = useState<string | null>(null);
@@ -48,6 +55,8 @@ export const ResonancePage: React.FC = () => {
   }, [decoderId]);
 
   const activeDecoder = CULTURAL_DECODER_MAP[selectedDecoderId] ?? CULTURAL_DECODERS[0];
+  const activePathway =
+    THEMATIC_PATHWAYS.find((p) => p.id === selectedPathwayId) ?? THEMATIC_PATHWAYS[0];
   const activeTrack =
     DOMAIN_EVOLUTION_TRACKS.find((t) => t.domain === trackDomain) ?? DOMAIN_EVOLUTION_TRACKS[0];
 
@@ -73,9 +82,10 @@ export const ResonancePage: React.FC = () => {
         <div className="mt-6 flex flex-wrap gap-2 text-xs">
           {[
             '9 篇交互式跨界解码',
+            '6 条跨时代母题路线',
+            '8 部内置跨界原典细读',
             `${ARTWORKS_CATALOG.length} 件艺术与声乐可预览`,
             '8 时代六轨共振轴',
-            '5 域演进长卷',
           ].map((pill) => (
             <span
               key={pill}
@@ -90,6 +100,7 @@ export const ResonancePage: React.FC = () => {
         <div className="mt-7 flex flex-wrap gap-2 border-t border-[var(--border-color)] pt-5">
           {[
             { id: 'decoders' as const, label: '跨界哲学解码', sub: '9 篇深度专题', icon: Layers },
+            { id: 'pathways' as const, label: '母题探险路线', sub: '6 条跨界主线', icon: RouteIcon },
             { id: 'timeline' as const, label: '六轨文明共振轴', sub: '哲·文·艺·史·科·宗', icon: Compass },
             { id: 'tracks' as const, label: '五域演进长卷', sub: '2,600 年长线', icon: ScrollText },
           ].map((tab) => {
@@ -159,7 +170,242 @@ export const ResonancePage: React.FC = () => {
         </section>
       )}
 
-      {/* Tab 2: Five-Track Resonance Timeline */}
+      {/* Tab 2: Cross-Era Thematic Pathways */}
+      {activeTab === 'pathways' && (
+        <section className="space-y-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {THEMATIC_PATHWAYS.map((pw) => {
+              const active = pw.id === activePathway.id;
+              return (
+                <button
+                  key={pw.id}
+                  type="button"
+                  onClick={() => setSelectedPathwayId(pw.id)}
+                  className={`rounded-2xl border p-4 text-left transition ${
+                    active
+                      ? 'bg-[var(--bg-surface)] shadow-sm'
+                      : 'border-[var(--border-color)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                  }`}
+                  style={
+                    active
+                      ? {
+                          borderColor: pw.accentVar,
+                          backgroundColor: `color-mix(in srgb, ${pw.accentVar} 10%, var(--bg-surface))`,
+                        }
+                      : undefined
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span
+                      className="rounded-full px-2 py-0.5 font-semibold"
+                      style={{
+                        backgroundColor: `color-mix(in srgb, ${pw.accentVar} 15%, transparent)`,
+                        color: pw.accentVar,
+                      }}
+                    >
+                      {pw.stages.length} 站 · {pw.readingIds.length} 篇细读
+                    </span>
+                    <span className="text-[var(--text-muted)]">
+                      {pw.experimentIds.length} 实验 · {pw.artworkIds.length} 艺作
+                    </span>
+                  </div>
+                  <div className="font-serif-editorial mt-2 text-base font-bold text-[var(--text-primary)]">
+                    {pw.title}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs text-[var(--text-secondary)]">
+                    {pw.subtitle}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="card-editorial space-y-6 rounded-3xl p-6 sm:p-8">
+            <div className="border-b border-[var(--border-color)] pb-5">
+              <div
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: `color-mix(in srgb, ${activePathway.accentVar} 14%, transparent)`,
+                  color: activePathway.accentVar,
+                }}
+              >
+                <RouteIcon className="h-3.5 w-3.5" /> 跨时代母题探险路线
+              </div>
+              <h2 className="font-serif-editorial mt-3 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+                {activePathway.title}
+              </h2>
+              <p className="mt-2 text-sm font-medium text-[var(--accent-gold)]">
+                核心母题：{activePathway.coreQuestion}
+              </p>
+            </div>
+
+            {/* Stage Timeline */}
+            <div className="relative space-y-4 pl-6 before:absolute before:bottom-3 before:left-2 before:top-3 before:w-px before:bg-[var(--border-strong)]">
+              {activePathway.stages.map((st, idx) => {
+                const reading = st.readingId ? CLASSIC_READING_MAP[st.readingId] : undefined;
+                const thinker = st.philosopherId ? PHILOSOPHER_MAP[st.philosopherId] : undefined;
+                const art = st.artworkId ? ARTWORK_MAP[st.artworkId] : undefined;
+                return (
+                  <div
+                    key={`${activePathway.id}-st-${idx}`}
+                    className="relative rounded-2xl border border-[var(--border-color)] bg-[var(--bg-page)]/75 p-4 sm:p-5"
+                  >
+                    <span
+                      className="absolute -left-[22px] top-6 h-3 w-3 rounded-full border-2 border-[var(--bg-page)]"
+                      style={{ backgroundColor: activePathway.accentVar }}
+                    />
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="font-serif-editorial font-bold text-[var(--text-muted)]">
+                        第 0{idx + 1} 站
+                      </span>
+                      <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">
+                        {st.eraLabel}
+                      </span>
+                    </div>
+                    <h3 className="font-serif-editorial mt-2 text-lg font-bold text-[var(--text-primary)]">
+                      {st.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {st.summary}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                      {reading && (
+                        <Link
+                          to={`/reader/${reading.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-gold)]/45 bg-[color-mix(in_srgb,var(--accent-gold)_11%,var(--bg-surface))] px-2.5 py-1 font-semibold text-[var(--accent-gold)] hover:border-[var(--accent-gold)]"
+                        >
+                          <BookOpenText className="h-3 w-3" /> 细读：{reading.workTitle}
+                        </Link>
+                      )}
+                      {thinker && (
+                        <Link
+                          to={`/philosopher/${thinker.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                        >
+                          {thinker.name.split('（')[0]} <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      )}
+                      {art && (
+                        <button
+                          type="button"
+                          onClick={() => setGalleryPreviewId(art.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-sage)]/40 bg-[color-mix(in_srgb,var(--accent-sage)_10%,var(--bg-surface))] px-2.5 py-1 font-medium text-[var(--accent-sage)] hover:border-[var(--accent-sage)]"
+                        >
+                          {art.audioMotif ? <Music2 className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+                          {art.title}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Linked Resources Footer */}
+            <div className="grid gap-3 border-t border-[var(--border-color)] pt-5 md:grid-cols-3">
+              <div className="subtle-surface rounded-2xl p-4">
+                <div className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                  关联经典细读（{activePathway.readingIds.length}）
+                </div>
+                <div className="mt-2 flex flex-col gap-1.5 text-xs">
+                  {activePathway.readingIds.map((rid) => {
+                    const r = CLASSIC_READING_MAP[rid];
+                    if (!r) return null;
+                    return (
+                      <Link
+                        key={rid}
+                        to={`/reader/${rid}`}
+                        className="inline-flex items-center justify-between gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-medium text-[var(--text-primary)] hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+                      >
+                        <span className="truncate">{r.workTitle}</span>
+                        <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
+                          {r.category === 'resonance' ? '共振' : '哲学'}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="subtle-surface rounded-2xl p-4">
+                <div className="text-[11px] font-semibold text-[var(--accent-terracotta)]">
+                  关联思想实验与解码
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  {activePathway.experimentIds.map((eid) => {
+                    const exp = EXPERIMENT_MAP[eid];
+                    if (!exp) return null;
+                    return (
+                      <Link
+                        key={eid}
+                        to={`/experiments/${eid}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-terracotta)]/35 bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--accent-terracotta)] hover:border-[var(--accent-terracotta)]"
+                      >
+                        <FlaskConical className="h-3 w-3" /> {exp.title}
+                      </Link>
+                    );
+                  })}
+                  {activePathway.decoderIds.map((did) => {
+                    const dec = CULTURAL_DECODER_MAP[did];
+                    if (!dec) return null;
+                    return (
+                      <button
+                        key={did}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('decoders');
+                          handleSelectDecoder(did);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--accent-gold)] hover:border-[var(--accent-gold)]"
+                      >
+                        <Layers className="h-3 w-3" /> {dec.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="subtle-surface rounded-2xl p-4">
+                <div className="text-[11px] font-semibold text-[var(--accent-sage)]">
+                  关联艺术与哲学家
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  {activePathway.artworkIds.map((aid) => {
+                    const art = ARTWORK_MAP[aid];
+                    if (!art) return null;
+                    return (
+                      <button
+                        key={aid}
+                        type="button"
+                        onClick={() => setGalleryPreviewId(aid)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-sage)]/40 bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--accent-sage)] hover:border-[var(--accent-sage)]"
+                      >
+                        {art.audioMotif ? <Music2 className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+                        {art.title}
+                      </button>
+                    );
+                  })}
+                  {activePathway.philosopherIds.map((pid) => {
+                    const p = PHILOSOPHER_MAP[pid];
+                    if (!p) return null;
+                    return (
+                      <Link
+                        key={pid}
+                        to={`/philosopher/${pid}`}
+                        className="rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                      >
+                        {p.name.split('（')[0]}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Tab 3: Five-Track Resonance Timeline */}
       {activeTab === 'timeline' && (
         <section className="space-y-6">
           <div className="card-editorial flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">

@@ -108,6 +108,7 @@ export const EbookImportModal: React.FC<Props> = ({
   const [passageCount, setPassageCount] = useState<3 | 4>(3);
 
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [aiProgress, setAiProgress] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadShelf = useCallback(async () => {
@@ -311,23 +312,35 @@ export const EbookImportModal: React.FC<Props> = ({
       return;
     }
     setGeneratingAi(true);
+    setAiProgress(null);
     setError(null);
     const title = editTitle.trim() || activeBook.title;
     const author = editAuthor.trim() || activeBook.author;
     try {
       await persistBookMeta(title, author);
-      const reading = await generateCustomReadingWithAi(aiConfig, {
-        query: `${title} · ${activeChapter.title}`,
-        authorHint: author,
-        pastedText: selectedText,
-        passageCount,
-      });
+      const reading = await generateCustomReadingWithAi(
+        aiConfig,
+        {
+          query: `${title} · ${activeChapter.title}`,
+          authorHint: author,
+          pastedText: selectedText,
+          passageCount,
+        },
+        ({ batchStart, batchEnd, total }) => {
+          setAiProgress(
+            batchStart === batchEnd
+              ? `正在生成第 ${batchStart} / ${total} 段…`
+              : `正在生成第 ${batchStart}–${batchEnd} / ${total} 段…`,
+          );
+        },
+      );
       onReadingCreated(reading);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 生成四维精读失败，请重试或改用离线生成。');
     } finally {
       setGeneratingAi(false);
+      setAiProgress(null);
     }
   };
 
@@ -804,7 +817,7 @@ export const EbookImportModal: React.FC<Props> = ({
                     {lengthStatus === 'good'
                       ? '字数适中，适合深度拆解'
                       : lengthStatus === 'long'
-                        ? '建议控制在 300–2500 字（超出部分 AI 会自动截取前 3500 字）'
+                        ? '篇幅较长，AI 将自动分批（每批 2 段）逐段深解，最多支持 12 段'
                         : '建议 300–2500 字效果最佳'}
                   </span>
                 </div>
@@ -849,7 +862,7 @@ export const EbookImportModal: React.FC<Props> = ({
                       <Sparkles className="h-3.5 w-3.5" />
                     )}
                     {generatingAi
-                      ? '正在生成四维精读…'
+                      ? (aiProgress ?? '正在生成四维精读…')
                       : live
                         ? 'AI 生成四维精读（BYOK）'
                         : '配置 Key 并 AI 精读'}

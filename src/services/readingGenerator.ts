@@ -222,9 +222,26 @@ function sanitizePassages(rawPassages: unknown, fallbackIdPrefix: string): Readi
 export async function generateCustomReadingWithAi(
   config: AiConfig,
   input: AiGenerateReadingInput,
+  onProgress?: (p: EnrichProgress) => void,
 ): Promise<ClassicReading> {
   const query = input.query.trim();
   if (!query) throw new Error('请输入想要精读的书名、章节或哲学主题。');
+
+  // When source text is provided (e.g. from e-book selection or pasted excerpt),
+  // keep the exact source locally and run batched 4D enrichment without echoing text.
+  if (input.pastedText?.trim()) {
+    const parts = query.split(/\s*·\s*/).map((s) => s.trim()).filter(Boolean);
+    const workTitle = parts.length >= 2 ? parts[0] : query;
+    const chapterTitle = parts.length >= 2 ? parts.slice(1).join(' · ') : undefined;
+    const draft = createOfflineCustomReading({
+      workTitle,
+      title: chapterTitle ? `${workTitle.replace(/^《|》$/g, '')} · ${chapterTitle}` : undefined,
+      authorName: input.authorHint?.trim() || '哲学家',
+      rawText: input.pastedText.trim(),
+    });
+    draft.period = '自选扩展';
+    return enrichCustomReadingWithAi(config, draft, onProgress);
+  }
 
   const system: ChatMessage = {
     role: 'system',
@@ -235,6 +252,11 @@ export async function generateCustomReadingWithAi(
 2. 若为受现代版权保护的 20 世纪后期/当代著作，请采用“不超过 1 句的经典核心短引 + 忠实严谨的结构化转述精析”，切勿大段照搬原书；
 3. 严禁虚构章节号或假冒引文，若不确定精确卷页，请用“核心选段 I / II”标注。
 
+字数与格式要求（保持精炼，避免冗长）：
+- 每段 chinese：100–180 字；
+- logicBreakdown 的 premise / inference / conclusion 各 25–55 字；
+- keyWords：1–2 个词条，每条 nuance 30–55 字；
+- hiddenTarget：30–55 字；microCheck 解析 20–45 字。
 必须严格只输出合法 JSON（不要附加任何多余解释文字；JSON 字符串值内禁止出现未转义换行符，如需换行请使用 \\n），格式如下：
 {
   "title": "吸引人的细读专题标题（10–20字）",
@@ -252,24 +274,24 @@ export async function generateCustomReadingWithAi(
     {
       "marker": "章节编号或核心短引 I",
       "heading": "本段小标题",
-      "chinese": "120–220 字的精译正文或忠实精析",
+      "chinese": "100–180 字的精译正文或忠实精析",
       "original": "对应原语核心句（1–2 句）",
       "originalLang": "原语种",
       "keySentence": "摘自 chinese 字段内的最关键一句论点句",
       "logicBreakdown": {
-        "premise": "核心前提",
-        "inference": "推论/论证机关",
-        "conclusion": "核心结论"
+        "premise": "核心前提（25–55字）",
+        "inference": "推论/论证机关（25–55字）",
+        "conclusion": "核心结论（25–55字）"
       },
       "keyWords": [
-        { "word": "中文关键词", "original": "原语拼写", "nuance": "译名容易丢失的哲学分量" }
+        { "word": "中文关键词", "original": "原语拼写", "nuance": "译名容易丢失的哲学分量（30–55字）" }
       ],
-      "hiddenTarget": "本段字里行间暗中反驳的对立观点或时代成见",
+      "hiddenTarget": "本段暗中反驳的对立观点或时代成见（30–55字）",
       "microCheck": {
         "question": "1 道检验是否读懂弦外之音的题",
         "options": [
-          { "label": "正确选项", "isCorrect": true, "explanation": "简短解析" },
-          { "label": "常见误读干扰项", "isCorrect": false, "explanation": "简短解析" }
+          { "label": "正确选项", "isCorrect": true, "explanation": "简短解析（20–45字）" },
+          { "label": "常见误读干扰项", "isCorrect": false, "explanation": "简短解析（20–45字）" }
         ]
       }
     }
@@ -282,16 +304,11 @@ export async function generateCustomReadingWithAi(
     `- 书名 / 章节 / 主题：${query}`,
   ];
   if (input.authorHint?.trim()) userParts.push(`- 作者提示：${input.authorHint.trim()}`);
-  if (input.pastedText?.trim()) {
-    userParts.push(
-      `- 用户已提供参考原著片段，请优先围绕以下内容切分并深度拆解：\n${input.pastedText.trim().slice(0, 3500)}`,
-    );
-  }
 
   const rawReply = await callChatCompletion(
     config,
     [system, { role: 'user', content: userParts.join('\n') }],
-    { maxTokens: 8192, autoContinue: false, jsonMode: true },
+    { autoContinue: false, jsonMode: true },
   );
 
   const parsed = extractJsonObject(rawReply);
@@ -512,6 +529,100 @@ function mergeEnrichedPassage(
   };
 }
 
+async function enrichBatchOnce(
+  config: AiConfig,
+  reading: ClassicReading,
+  batch: ReadingPassage[],
+  startIndex: number,
+  includeMeta: boolean,
+): Promise<{
+  intro?: string;
+  readingTips?: string;
+  passages: ReadingPassage[];
+}> {
+  const startLabel = startIndex + 1;
+  const endLabel = startIndex + batch.length;
+  const pasted = batch
+    .map((p, offset) => `【第 ${startIndex + offset + 1} 段】\n${p.chinese.slice(0, 2200)}`)
+    .join('\n\n');
+
+  const metaFields = includeMeta
+    ? `  "intro": "2 句精炼导读（60字内）",\n  "readingTips": "1–2 句细读抓手（60字内）",\n`
+    : '';
+
+  const system: ChatMessage = {
+    role: 'system',
+    content: `你是一位严谨的哲学细读导师。用户已提供自建原典文本中的第 ${startLabel}–${endLabel} 段（共 ${batch.length} 段），请为每段补全精炼的四维精解 JSON。
+重要规则：
+1. 严禁输出 chinese 原文字段（系统已在本地保留原段正文），请只输出精解字段；
+2. 每项必须带准确的 "index"（整数，对应用户标注的段号 ${startLabel} 到 ${endLabel}）；
+3. 保持精炼以防冗长：logicBreakdown 的 premise / inference / conclusion 各 25–60 字；keyWords 输出 1–2 个词条，每条 nuance 30–60 字；hiddenTarget 30–60 字；microCheck 的每条 explanation 20–45 字；
+4. 必须严格只输出合法 JSON 对象；所有双引号内禁止出现未转义换行符或未转义英文双引号（如需引用请用中文弯引号“”或单引号，换行请用 \\n）。
+
+返回结构如下：
+{
+${metaFields}  "passages": [
+    {
+      "index": ${startLabel},
+      "marker": "段落标号",
+      "heading": "本段小标题",
+      "original": "如能确认原语核心短句请填写，否则留空字符串",
+      "originalLang": "原语种（可选）",
+      "keySentence": "摘自本段的最关键一句论点句",
+      "logicBreakdown": { "premise": "前提（25–60字）", "inference": "推论（25–60字）", "conclusion": "结论（25–60字）" },
+      "keyWords": [ { "word": "中文词", "original": "原语或拼音", "nuance": "哲学分量解析（30–60字）" } ],
+      "hiddenTarget": "本段隐形反驳对象（30–60字）",
+      "microCheck": {
+        "question": "检验是否读懂弦外之音的问题",
+        "options": [
+          { "label": "正确选项", "isCorrect": true, "explanation": "简短解析（20–45字）" },
+          { "label": "干扰选项", "isCorrect": false, "explanation": "简短解析（20–45字）" }
+        ]
+      }
+    }
+  ]
+}`,
+  };
+
+  const user = `著作：${reading.workTitle}\n作者：${reading.authorName}\n原语种：${reading.originalLang}\n\n请仅为以下第 ${startLabel}–${endLabel} 段补全四维精解（不要在输出中重复原段正文）：\n${pasted}`;
+
+  const rawReply = await callChatCompletion(
+    config,
+    [system, { role: 'user', content: user }],
+    { autoContinue: false, jsonMode: true },
+  );
+  const parsed = extractJsonObject(rawReply);
+
+  if (!Array.isArray(parsed.passages) || parsed.passages.length === 0) {
+    throw new Error(`第 ${startLabel}–${endLabel} 段返回结果缺少有效 passages 数组，请重试。`);
+  }
+
+  const rawItems = parsed.passages.filter(
+    (item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'),
+  );
+
+  const merged = batch.map((orig, offset) => {
+    const globalNumber = startIndex + offset + 1;
+    const byIndex = rawItems.find(
+      (item) => typeof item.index === 'number' && Math.round(item.index) === globalNumber,
+    );
+    const matched = byIndex ?? rawItems[offset];
+    return mergeEnrichedPassage(orig, matched, globalNumber);
+  });
+
+  return {
+    intro:
+      includeMeta && typeof parsed.intro === 'string' && parsed.intro.trim()
+        ? parsed.intro.trim()
+        : undefined,
+    readingTips:
+      includeMeta && typeof parsed.readingTips === 'string' && parsed.readingTips.trim()
+        ? parsed.readingTips.trim()
+        : undefined,
+    passages: merged,
+  };
+}
+
 export async function enrichCustomReadingWithAi(
   config: AiConfig,
   reading: ClassicReading,
@@ -537,81 +648,40 @@ export async function enrichCustomReadingWithAi(
       batchEnd: end,
     });
 
-    const pasted = batch
-      .map((p, offset) => `【第 ${start + offset + 1} 段】\n${p.chinese.slice(0, 2200)}`)
-      .join('\n\n');
-
-    const metaFields = isFirstBatch
-      ? `  "intro": "2 句精炼导读",\n  "readingTips": "1–2 句细读抓手",\n`
-      : '';
-
-    const system: ChatMessage = {
-      role: 'system',
-      content: `你是一位严谨的哲学细读导师。用户已提供自建原典文本中的第 ${start + 1}–${end} 段（共 ${batch.length} 段），请为每段补全高质量的四维精解 JSON。
-重要规则：
-1. 严禁输出 chinese 原文字段（系统已在本地保留原段正文），请只输出精解字段；
-2. 每项必须带准确的 "index"（整数，对应用户标注的段号 ${start + 1} 到 ${end}）；
-3. 必须严格只输出合法 JSON 对象；所有双引号内禁止出现未转义换行符或未转义英文双引号（如需引用请用中文弯引号“”或单引号，换行请用 \\n）。
-
-返回结构如下：
-{
-${metaFields}  "passages": [
-    {
-      "index": ${start + 1},
-      "marker": "段落标号",
-      "heading": "本段小标题",
-      "original": "如能确认原语核心短句请填写，否则留空字符串",
-      "originalLang": "原语种（可选）",
-      "keySentence": "摘自本段的最关键一句论点句",
-      "logicBreakdown": { "premise": "前提", "inference": "推论", "conclusion": "结论" },
-      "keyWords": [ { "word": "中文词", "original": "原语或拼音", "nuance": "哲学分量解析" } ],
-      "hiddenTarget": "本段隐形反驳对象",
-      "microCheck": {
-        "question": "检验是否读懂弦外之音的问题",
-        "options": [
-          { "label": "正确选项", "isCorrect": true, "explanation": "简短解析" },
-          { "label": "干扰选项", "isCorrect": false, "explanation": "简短解析" }
-        ]
+    try {
+      const result = await enrichBatchOnce(config, reading, batch, start, isFirstBatch);
+      if (result.intro) nextIntro = result.intro;
+      if (result.readingTips) nextReadingTips = result.readingTips;
+      result.passages.forEach((p, offset) => {
+        enrichedPassages[start + offset] = p;
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (batch.length > 1 && message.includes('finish_reason: length')) {
+        // Auto-split oversized 2-passage batch into single-passage calls
+        for (let offset = 0; offset < batch.length; offset += 1) {
+          const singleStart = start + offset;
+          onProgress?.({
+            completed: singleStart,
+            total,
+            batchStart: singleStart + 1,
+            batchEnd: singleStart + 1,
+          });
+          const singleResult = await enrichBatchOnce(
+            config,
+            reading,
+            [batch[offset]],
+            singleStart,
+            isFirstBatch && offset === 0,
+          );
+          if (singleResult.intro) nextIntro = singleResult.intro;
+          if (singleResult.readingTips) nextReadingTips = singleResult.readingTips;
+          enrichedPassages[singleStart] = singleResult.passages[0];
+        }
+      } else {
+        throw err;
       }
     }
-  ]
-}`,
-    };
-
-    const user = `著作：${reading.workTitle}\n作者：${reading.authorName}\n原语种：${reading.originalLang}\n\n请仅为以下第 ${start + 1}–${end} 段补全四维精解（不要在输出中重复原段正文）：\n${pasted}`;
-
-    const rawReply = await callChatCompletion(
-      config,
-      [system, { role: 'user', content: user }],
-      { maxTokens: 8192, autoContinue: false, jsonMode: true },
-    );
-    const parsed = extractJsonObject(rawReply);
-
-    if (isFirstBatch) {
-      if (typeof parsed.intro === 'string' && parsed.intro.trim()) {
-        nextIntro = parsed.intro.trim();
-      }
-      if (typeof parsed.readingTips === 'string' && parsed.readingTips.trim()) {
-        nextReadingTips = parsed.readingTips.trim();
-      }
-    }
-
-    if (!Array.isArray(parsed.passages) || parsed.passages.length === 0) {
-      throw new Error(`第 ${start + 1}–${end} 段返回结果缺少有效 passages 数组，请重试。`);
-    }
-
-    const rawItems = parsed.passages.filter(
-      (item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'),
-    );
-
-    batch.forEach((orig, offset) => {
-      const globalNumber = start + offset + 1;
-      const byIndex = rawItems.find(
-        (item) => typeof item.index === 'number' && Math.round(item.index) === globalNumber,
-      );
-      const matched = byIndex ?? rawItems[offset];
-      enrichedPassages[start + offset] = mergeEnrichedPassage(orig, matched, globalNumber);
-    });
   }
 
   onProgress?.({
